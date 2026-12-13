@@ -24,7 +24,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 - Morrowind 游戏数据：没有任何 `.esm`、`.bsa`、`.esp`。
 - 转换产物与成品：没有 `out/`、`build/`、`*.elf`、`*.3dsx`、`*.smdh`、`*.cia`。
 - 模组内容：Morrowind Optimization Patch 与 Project Atlas 仍按上游做法走 submodule，本仓库不带它们的文件。
-- 升级文案与职业问答的译文（`MW3DS_levelup.txt`、`MW3DS_quiz.txt`）：这两张表是叠在 `Morrowind.ini` 原文上的译文覆盖层，属于游戏文本的翻译，不在本仓库分发。
+- 升级文案与职业问答的译文（`MW3DS_levelup.txt`、`MW3DS_quiz.txt`）：这两张表是对 `Morrowind.ini` 里 `[Level Up]` 与 `[Question N]` 原文的译文覆盖层，属于游戏文本的翻译，不在本仓库分发。没有它们也能正常构建，游戏会显示 ini 里的英文；想补的话格式见 [`cn/data/README.md`](data/README.md)。
 
 ## 汉化补丁怎么拿
 

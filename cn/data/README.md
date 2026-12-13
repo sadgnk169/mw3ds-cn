@@ -25,4 +25,6 @@
 
 ## 另外两张表不在这里
 
-`MW3DS_levelup.txt`（升级文案，20 条）与 `MW3DS_quiz.txt`（职业问答，10 题）是叠在 `Morrowind.ini` 原文上的译文覆盖层，属于游戏文本的翻译，不在本仓库分发。需要的话从汉化补丁包里取，见上面一层 [`../README.md`](../README.md)。
+`MW3DS_levelup.txt`（升级文案，20 条）与 `MW3DS_quiz.txt`（职业问答，10 题）是对 `Morrowind.ini` 里 `[Level Up]` 与 `[Question N]` 原文的译文覆盖层，属于游戏文本的翻译，不在本仓库分发。
+
+没有这两张表也能正常构建：引擎会照常用 ini 里的英文。想补的话，格式与这张词表一样（`键<TAB>中文`，升级文案用 `Level2`、`Level3` 这样的键，问答用 `Question 3/AnswerTwo` 这样的键），放到 `Data Files/` 即可，见 [`../README.md`](../README.md)。
