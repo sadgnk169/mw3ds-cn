@@ -33,3 +33,13 @@ native_prof.txt
 # Scratch repros and probes (run by name: scratch\<case>)
 tools/test/cases/scratch/
 .claude
+
+# this fork: packed CIAs
+*.cia
+
+# upstream's data/ rule above also matches at any depth, so it catches cn/data: that one is our word
+# table, not converted game data. Re-include it, then keep the long book-page overlay out.
+!cn/data/
+!cn/data/**
+cn/data/*.json
+
