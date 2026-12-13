@@ -1,0 +1,515 @@
+# MW3DS 界面词表：英文原文<TAB>中文。# 开头为注释。
+# 放在 Data Files 里，转换时写进 game.json 的 strings；没有列出的词保持英文。
+# 键名必须与引擎里的英文原文完全一致（含结尾空格）。
+
+# ---- 主菜单 / 读档 ----
+Menu	菜单
+Return to game	返回游戏
+Save / Load	保存 / 读取
+Save and quit	保存并退出
+New game	新游戏
+Load game	读取游戏
+Saving...	正在保存…
+Game saved.	已保存。
+Game saved. Closing...	已保存，正在关闭…
+Save deleted.	存档已删除。
+No saves yet	还没有存档
+Show the saves of	显示存档：
+Character: 	人物：
+You have died	你死了
+Press START to quit	按 START 退出
+Press A to play without sound	按 A 静音播放
+Wrong copy for this console	这个构建不是给这台主机的
+Choose a save on the touch screen, or start a new game	在下屏选择存档，或开始新游戏
+A: skip	按 A 跳过
+Released	已松开
+Morrowind	晨风
+
+# ---- 选项菜单：按钮与开关 ----
+Options	选项
+Default	默认
+Console	控制台
+Credits	制作名单
+Combat hits	战斗命中
+Vanilla	原版
+Glancing blows + crits	擦伤 + 暴击
+Vanilla combat.	原版战斗规则。
+Hit numbers	命中数字
+Off	关
+On	开
+Use best attack	使用最佳攻击
+Enabled	开
+Disabled	关
+View distance	视距
+Depth buffer	深度缓冲
+Depth buffer 24-bit.	深度缓冲 24 位。
+Auto gamma	自动伽马
+Auto gamma off.	自动伽马：关
+Auto gamma checks the light every few seconds.	自动伽马每隔几秒检测一次环境光。
+Stick dead zone	摇杆死区
+Invert look	反转视角
+Gyro aim	陀螺仪瞄准
+Up on the stick looks up.	摇杆上推向上看。
+Up on the stick now looks down.	摇杆上推现在向下看。
+The way you move picks the attack.	按移动方式决定攻击。
+Always using the best attack.	始终使用最佳攻击。
+Look ahead on: walking forward levels the view.	自动回正：开，前进时视角回到水平。
+Look ahead off: the view stays where you aim it.	自动回正：关，视角停在你指向的位置。
+The glass buttons show over the map.	玻璃按钮显示在地图上。
+No buttons over the map: the stylus only looks there.	地图上不显示按钮：手写笔在此只用于转视角。
+X: Look ahead on	X：自动回正开
+X: Look ahead off	X：自动回正关
+X: Buttons on	X：显示按钮
+X: Buttons off	X：隐藏按钮
+Subtitles on.	字幕：开
+Subtitles off: spoken lines are only heard.	字幕：关，台词只能听到。
+Hit and miss numbers on.	命中/MISS 数字：开
+Hit and miss numbers off.	命中/MISS 数字：关
+C-stick: turn the face	C 摇杆：转动面部
+
+# ---- 底部 HUD 与按钮 ----
+Items	物品
+Saves	存档
+Paused	已暂停
+No spell	无法术
+Rest	休息
+Quick key 	快捷栏 
+ equipped.	：已装备。
+You have no 	你没有 
+You cannot do this as a werewolf.	狼人形态下不能这么做。
+
+# ---- 互动词（与物品名拼接，保留结尾空格）----
+Open 	打开 
+Talk to 	对话 
+Use 	使用 
+Search 	搜查 
+
+# ---- 交易 / 容器 / 法术 ----
+The merchant can't afford that.	商人付不起。
+Your offer has been refused.	你的报价被拒绝了。
+You need to trade items before making an offer.	先交易物品再出价。
+Nothing for sale	没有可卖的东西
+Nothing they would buy	他们没有想买的东西
+Nothing	无
+Nothing found.	没有找到。
+No topics yet.	还没有话题。
+Nothing needs repair	没有需要修理的
+Nothing needs recharging	没有需要充能的
+You cannot sell or give away conjured items.	召唤出的物品不能出售或送人。
+You cannot place items in this container.	不能往这个容器里放东西。
+Your item does not fit in the container.	物品装不进这个容器。
+You can not remove this corpse	无法移走这具尸体
+No ingredients	没有材料
+No spells of this school	这个学派没有法术
+You know no spells.	你不会任何法术。
+You know no spells	你不会任何法术
+You cannot delete this spell.	不能删除这个法术。
+You don't have enough gold.	钱不够。
+Choose the item to enchant	选择要附魔的物品
+Choose a filled soul gem	选择一颗装满的灵魂石
+Recharge Enchanted Item	为附魔物品充能
+Created Effects	已产生的效果
+Ingredients	材料
+Apparatus	器材
+Inventory	物品栏
+Spellmaking	法术制作
+Enchanting	附魔
+Alchemy	炼金
+Training	训练
+Persuasion	说服
+Disposition 	好感度 
+Chance 	成功率 
+Active: 	生效中：
+TOTAL COST	总价
+TOTAL SOLD	总售价
+HOW MANY	数量
+Y / X haggle, tap the total to type one, SELECT offers	Y / X 讨价还价，点总数可输入，SELECT 出价
+
+# ---- 休息 / 地图 / 杂项 ----
+You can't rest here enemies are nearby.	附近有敌人，无法休息。
+You can only rest on solid ground.	只能在地面上休息。
+Your rest has been interrupted.	休息被打断。
+You will level up when you wake.	醒来时会升级。
+Y: note here	Y：在此标注
+X: edit note   Y: delete	X：编辑标注   Y：删除
+Object: 	对象：
+Goodbye	再见
+Hand-to-hand	徒手
+You learned 	你学会了 
+You made the spell 	你创造了法术 
+ is empty: highlight an item or spell in 	为空：请在其中选中物品或法术
+ is not converted yet.	尚未转换。
+Could not load 	无法读取
+
+# ---- 选项：键位页 ----
+Stylus speed (sliding to look)	手写笔转向速度
+Look speed (sticks, D-pad, aiming)	转向速度（摇杆/十字键/瞄准）
+GoldenEye turn (walking)	行走转向速度（007 布局）
+Layout	布局
+Gyro aim off.	陀螺仪瞄准：关
+Gyro aim on: lay the 3DS down for 2 seconds to calibrate, then turn it to aim.	陀螺仪瞄准：开。主机平放 2 秒校准，之后转动主机转向。
+
+# ---- 选项：视频页 ----
+Gamma	伽马
+Min	最小
+Auto	自动
+Max	最大
+Mid	中等
+24-bit	24 位
+16-bit in 3D	3D 时 16 位
+16-bit	16 位
+No light sensor	没有光线传感器
+View distance Max: always as far as this console sees, however slow.	视距 最大：始终看尽这台机器的极限，不管帧率。
+View distance Mid: halfway, whatever the speed.	视距 中等：固定一半距离。
+View distance Min: the nearest fog, the smoothest frames.	视距 最小：雾最浓，帧率最稳。
+View distance Auto: the fog moves with the frame rate.	视距 自动：雾的距离随帧率调整。
+Depth buffer 16-bit while 3D is on: lighter frames in 3D.	3D 时深度缓冲用 16 位，3D 下更轻。
+Depth buffer 16-bit: far surfaces may flicker.	深度缓冲 16 位：远处表面可能闪烁。
+Auto gamma on: the picture lifts in bright light.	自动伽马：开，强光下画面提亮。
+Auto gamma on: the inner camera checks the light at each loading screen.	自动伽马：开，每次加载用内摄像头测光。
+Auto gamma uses the inner camera at loads.	自动伽马在加载时用内摄像头测光。
+No light sensor: Auto gamma stays off.	没有光线传感器，自动伽马保持关闭。
+Gamma 1.00 is Morrowind's own; higher helps in sun.	伽马 1.00 是晨风原值；调高在阳光下更清楚。
+
+# ---- 键位说明页 ----
+Controls (Skyrim layout)	键位（天际布局）
+Controls (GoldenEye layout)	键位（007 布局）
+Controls (stylus layout)	键位（手写笔布局）
+Controls (classic layout)	键位（经典布局）
+Y: Use classic	Y：切到经典布局
+Y: Use GoldenEye	Y：切到 007 布局
+Y: Use stylus	Y：切到手写笔布局
+Y: Use Skyrim	Y：切到天际布局
+Move (pushed far: run) / look	移动（推远奔跑）／视角
+Activate: talk, open, take	互动：对话、开门、拿取
+Wind up, strike	蓄力、攻击
+Ready / put away the weapon	拔出 / 收起武器
+Cast the selected spell	施放所选法术
+Jump (swim up in water)	跳（水中上浮）
+Sneak	潜行
+Quick keys	快捷栏
+1st / 3rd; held: orbit, zoom	1/3 人称；按住环绕缩放
+Menu: save, rest, options	菜单：保存、休息、选项
+Inventory, magic, map, stats	物品、魔法、地图、状态
+Move (further: faster) / look	移动（推远加速）／视角
+Strike; with magic up: cast	攻击；举起魔法时：施放
+Raise / lower magic	举起 / 放下魔法
+Previous / next weapon	上一件 / 下一件武器
+Previous / next spell	上一个 / 下一个法术
+Jump	跳
+Menus	菜单
+Rest / menu: save, options	休息 / 菜单：保存、选项
+Walk (far: run) up, down; turn	前后（推远奔跑）；转身
+Activate / aim with the pad	互动 / 用摇杆瞄准
+Sneak on / off	潜行开 / 关
+Strafe; look up / down	横移；上下看
+Menu: save, options	菜单：保存、选项
+Menus, Rest, quick keys	菜单、休息、快捷栏
+Aim: stand still, the pad aims	瞄准：站定，用摇杆瞄准
+Left / right: strafe; up / down: look	左右：横移；上下：看
+Menus, quick keys	菜单、快捷栏
+Move (pushed far: run)	移动（推到底：跑）
+Look	转视角
+Jump (held: swim up)	跳（按住：上浮）
+The same (B: sneak on / off)	同上（B：潜行开/关）
+If there: look; sneak; rise	有支撑：观察潜行起身
+
+# ---- 控制台 ----
+Object: none (write Player->... for yourself)	对象：无（给自己用就写 Player->...）
+Type	输入
+Edit last	改上一条
+Clear	清空
+Tap Type, write a line: OK on the keyboard runs it.	点「输入」写一行，键盘上 OK 执行。
+# ---- 存档菜单 ----
+New save	新建存档
+Load	读取
+Back	返回
+All characters	所有人物
+Autosave: 	自动存档：
+Starting point: 	起点：
+This character is in combat.	该人物正处于战斗中。
+Major Skills:	主修技能：
+Minor Skills:	辅修技能：
+You cannot drop summoned items!	你无法丢弃召唤物！
+You no longer have 	你不再拥有
+Your potion failed.	药水制作失败。
+Your weapon has no effect.	你的武器没有效果。
+You have gained knowledge from this book.	你从这本书中获取了知识。 
+You should rest and meditate on what you've learned.	你应该休息并思考你所学到的事物。
+You failed casting the spell.	魔法释放失败。
+Your journal has been updated.	你的日记更新了。
+You cannot read during battle.	你无法在战斗中阅读
+You can't sleep in someone else's bed!	你不能在别人的床上睡觉！
+New Game	新游戏
+No sound	无声音
+(sdmc:/3ds/dspfirm.cdc not found)	（找不到 sdmc:/3ds/dspfirm.cdc）
+Load failed - see sdmc:/3ds/mw3ds/log.txt	加载失败，详见 sdmc:/3ds/mw3ds/log.txt
+Load your last save, or choose another.	读取上次存档，或另选一个。
+Autosave, Level %s, %s	自动存档，等级 %s，%s
+Health	生命
+Magicka	魔能
+Fatigue	体力
+Weight	重量
+Value	价值
+Wgt	重
+Val	值
+Wilderness	荒野
+Locked	已上锁
+Unlocked	未上锁
+Hold Y + D-pad: set quick key	按住 Y + 十字键：设置快捷栏
+No map	没有地图
+Delete Note?	删除备注？
+Enter your name	输入名字
+Nothing you don't already know	没有你不会的法术
+You resisted the effects of the spell.	你抵抗了法术效果。
+The land beyond here is not converted yet.	前面的地区还没有转换。
+Gyro calibrated.	陀螺仪已校准。
+The 3DS moved, so the gyro wasn't calibrated: lay it down and choose the speed again.	3DS 动了，陀螺仪没有校准：把它放平，再选一次速度。
+Choose a spell on the Magic screen first.	先在魔法界面选一个法术。
+You have no ammunition equipped.	你没有装备弹药。
+You need a mortar and pestle.	你需要研钵和杵。
+Your enchantment failed.	附魔失败。
+The item has been recharged.	物品已充能。
+The recharge failed.	充能失败。
+You don't have that item any more.	你已经没有那件物品了。
+You are silenced and can't cast spells.	你被禁言，无法施法。
+You can use that power only once a day.	这种力量每天只能用一次。
+You don't have enough magicka.	你的魔法值不够。
+The lock is too strong for the spell.	锁太强，法术打不开。
+The spell was reflected.	法术被反弹了。
+The spell was absorbed.	法术被吸收了。
+You are cured of common disease.	你的普通疾病被治愈了。
+You are cured of blight disease.	你的枯萎病被治愈了。
+This place is marked for Recall.	这里已被标记为召回点。
+You have not marked a place to Recall to.	你还没有标记召回点。
+There is nowhere within reach for the Intervention to take you.	附近没有可以传送去的地方。
+Your Corprus disease grows worse.	你的腐尸病恶化了。
+The lock is locked.	已经锁上了。
+That was stolen from me! I won't buy it back.	那是我被偷的东西！我不会买回来。
+Game loaded.	已读取。
+Saving failed.	保存失败。
+The credits movie is missing: Video\mw_credits.bik was not converted with the game data.	制作人员影片缺失：Video\mw_credits.bik 没有随游戏数据一起转换。
+Quick key %s: %s	快捷栏 %s：%s
+Quick key %s is empty: highlight an item or spell in Inventory or Magic, hold Y and press %s.	快捷栏 %s 是空的：在物品或魔法界面选中一项，按住 Y 再按 %s。
+You have no %s.	你没有 %s。
+%s equipped.	已装备 %s。
+%s can't be used from a quick key.	%s 不能用于快捷栏。
+Crime reported. Your bounty is %s gold.	罪行已被记录，你的赏金是 %s 金币。
+Question %s of %s	第 %s 题（共 %s 题）
+Favored: %s	偏好属性：%s
+Major skills:	主修技能：
+Minor skills:	辅修技能：
+Based on your answers, you are a %s.	根据你的回答，你是 %s。
+Your personality and past reflect a:	你的性格与经历显示你是：
+Choose your class	选择职业
+Your class	你的职业
+Create your class	创建职业
+Socucius Ergalla needs to record your class. How would you like to do this?	苏库基乌斯·埃尔加拉要登记你的职业，你想怎么做？
+Entries	条目
+Search	搜索
+Topics	话题
+All Quests	全部任务
+Main Quest	主线任务
+Blades	刀锋会
+Fighters Guild	战士公会
+Mages Guild	法师公会
+Thieves Guild	盗贼公会
+Morag Tong	莫拉格·汤
+Imperial Legion	帝国军团
+Imperial Cult	帝国教团
+Tribunal Temple	审判席神殿
+House Hlaalu	哈拉鲁家族
+House Redoran	瑞多然家族
+House Telvanni	泰尔瓦尼家族
+Daedric Quests	迪德拉任务
+Vampires	吸血鬼
+Tribunal	审判席
+Mournhold	哀伤之城
+Bloodmoon	血月
+Raven Rock	鸦岩
+Other	其他
+Journal	日记
+(dead)	（已死亡）
+(finish chargen)	（完成建角）
+(hidden)	（隐蔽）
+Choose your birthsign	选择星座
+Choose your race	选择种族
+Guard	卫兵
+Keep exploring	继续探索
+Review your information	确认你的信息
+Select	选择
+Train	训练
+Empty	空
+Fist	拳
+Drowning!	窒息了！
+Glancing blows and crits: misses glance for half damage, strong hits can crit.	擦身攻击与暴击：未命中会变成擦身、只造成一半伤害，强力命中可能暴击。
+Dagoth Ur is defeated, the Heart of Lorkhan severed. The Blight lifts from Vvardenfell.	达戈斯·乌尔已被击败，洛可汗之心被斩断。枯萎病正从瓦登费尔消散。
+(tap the level for the next level's attribute bonuses)	（点一下等级，看下一级能加哪些属性）
+%s is used up.	%s 已耗尽。
+%s is broken.	%s 损坏了。
+%s is broken and gives no protection.	%s 损坏了，不再提供保护。
+%s is ready (%s).	%s 已就绪（%s）。
+You have contracted %s.	你染上了%s。
+You made a %s.	你制作了%s。
+You have been expelled from the %s.	你被%s开除了。
+You no longer have %s.	你身上已经没有%s。
+Could not load %s (out of memory?). See log.txt.	无法载入%s（内存不足？）。详见 log.txt。
+Their %s  You %s	对方 %s　你 %s
+Gold: %s	金币：%s
+Gold %s	金币 %s
+Cost %s	花费 %s
+Stop right there, criminal scum! You violated the law. Pay the court a fine of %s gold or serve your sentence.	站住，罪犯！你触犯了法律。交出 %s 金币的罚金，否则就去服刑。
+You don't know that spell.	你不知道那个法术。
+All	全部
+Character: %s	角色：%s
+At the next level:	下一级可以获得：
+no attribute above x1 yet	目前没有属性可以加成
+(tap the level to close)	（点一下等级栏收起）
+R: attack (hold to wind up)	R：攻击（按住蓄力）
+R: attack   Y: magic	R：攻击   Y：魔法
+R: attack   L: cast %s	R：攻击   L：施放%s
+R: cast %s	R：施放%s
+A: Open %s	A：打开%s
+A: Use %s	A：使用%s
+A: Search %s	A：搜查%s
+A: Talk to %s	A：与%s交谈
+Weight: %s   Value: %s	重量：%s   价值：%s
+Wt %s  Val %s	重 %s  值 %s
+Chop: %s - %s	砍击：%s - %s
+Slash: %s - %s	挥砍：%s - %s
+Thrust: %s - %s	突刺：%s - %s
+Attack: %s - %s	攻击：%s - %s
+Armor Rating: %s	护甲值：%s
+Condition: %s/%s	耐久：%s/%s
+Charge: %s/%s	充能：%s/%s
+%s gold	%s 金币
+%s of %s: %s gold	%s／%s：%s 金币
+, %s in the deal	，成交 %s
+Male	男
+Female	女
+Load last save	读取上次存档
+Choose a save	选择存档
+Start over	重新开始
+Choose a save to load.	选择要读取的存档。
+There is no save yet. Start over.	还没有存档，重新开始吧。
+Go to jail	入狱
+Resist	反抗
+Remove	移除
+Buy	购买
+Go	出发
+None	无
+Read	阅读
+Book	书
+Scroll	卷轴
+You are already as skilled as your trainer.	你已经和训练师一样熟练了。
+Magicka %s/%s	魔能 %s/%s
+   (power)	   （力量）
+   %s mp, %s	   %s 魔能，%s
+ on Self	（自身）
+ on Touch	（接触）
+ on Target	（目标）
+ for %s secs	，持续 %s 秒
+ in %s ft	，范围 %s 英尺
+Disposition %s	好感度 %s
+Active: %s	生效中：%s
+Autosave: %s	自动存档：%s
+Starting point: %s	起点：%s
+Lv %s	%s 级
+Skill bonuses:	技能加成：
+Attributes (male):	属性（男）：
+Attributes (female):	属性（女）：
+Quality: %s	品质：%s
+Quality: %s   Uses: %s	品质：%s   使用次数：%s
+Pay %s g	交 %s 金币
+You learned %s.	你学会了%s。
+You made the spell %s.	你创造了法术%s。
+%s was used to open the lock.	用%s打开了锁。
+Touch screen	触摸屏
+Circle Pad / C-Stick	摇杆／C 摇杆
+D-Pad	十字键
+Stylus (slide)	手写笔（滑动）
+Map's glass buttons	地图上的玻璃按钮
+%s  (%s)	%s（%s）
+A (tap / hold)	A（点按／按住）
+A (tap)	A（点按）
+B (hold)	B（按住）
+C-Stick, ZL, ZR	C 摇杆、ZL、ZR
+Circle Pad	摇杆
+R (hold, release)	R（按住、松开）
+SELECT / START	SELECT／START
+ZL (hold)	ZL（按住）
+X + L / R	X + L／R
+Y + L / R	Y + L／R
+X	X
+ (female)	（女）
+ (male)	（男）
+Factions	派系
+  (reputation %s)	  （声望 %s）
+  - expelled	  — 已被开除
+ %s pts	 %s 点
+Constant	恒定
+%s min left	剩 %s 分钟
+%s s left	剩 %s 秒
+Resting	休息中
+Waiting	等待中
+Loading...	载入中…
+Loading %s...	正在载入 %s…
+On (light x%s)	开（环境光 ×%s）
+Alt	变
+Con	召
+Des	毁
+Ill	幻
+Mys	秘
+Res	复
+Mortar	研钵
+Alembic	蒸馏器
+Calcinator	煅烧器
+Retort	曲颈瓶
+L to cast	L 施法
+Y, then R to cast	Y 再按 R 施法
+   (scroll)	   （卷轴）
+   %s/%s charge	   %s/%s 充能
+Enchantment %s / %s	附魔 %s / %s
+Cast %s	施放 %s
+Charge %s	充能 %s
+Price %s	价格 %s
+Chance %s	成功率 %s
+Used up when cast	施放后耗尽
+Casts on whoever it strikes	击中谁就对谁施放
+Cast at will from its charge	用充能随意施放
+Always on while worn	佩戴时常驻
+Item	物品
+Nothing to enchant	没有可附魔的物品
+Tap to choose another	点击可换一个
+No filled soul gem	没有装满的灵魂石
+Soul %s	灵魂 %s
+Level %s, %s	等级 %s，%s
+Autosave	自动存档
+Starting point	起点
+%s save	%s 个存档
+%s saves	%s 个存档
+Up	上
+Right	右
+Down	下
+Left	左
+%s (tap its slot)	%s（点它的格子）
+D-Pad %s	十字键 %s
+%s (%s uses)	%s（剩 %s 次）
+Buy (%s)	购买（%s）
+female	女
+male	男
+What is your name?	你叫什么名字？
+How many? At most %s	要多少？最多 %s
+Your offer (gold)	你的出价（金币）
+Describe your class	描述你的职业
+Name your class	给你的职业取名
+Name the item	给物品取名
+Name the spell	给法术取名
+That save couldn't be read. Choose another, or a new game.	那个存档读不出来。请选另一个，或者新开一局。
+A (hold) / ZL / ZR	A（按住）／ZL／ZR
+textures up to %s texels (an Old 3DS takes %s)	贴图最大 %s texel（旧 3DS 为 %s）
+Rename	重命名
+Which skill?	哪个技能？
+Which attribute?	哪个属性？
+%s Potion	%s药水
+%s is not converted yet.	%s 还没有转换。
