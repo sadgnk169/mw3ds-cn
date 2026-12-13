@@ -187,6 +187,10 @@ struct GameData
 	// A translation's own files beside its Morrowind.esm (OpenMW's Translation::Storage), keys as the files spell them:
 	// .cel shown cell names, .top topic forms an "@...#" link may use, .mrk the words that link a topic in text
 	std::unordered_map<std::string, std::string> cellNames, phraseForms, topicKeywords;
+	// The interface's own words as the data translates them (MW3DS_strings.txt: "English<TAB>shown"), which the engine
+	// draws instead of its English text; a word the data does not give stays English
+	std::unordered_map<std::string, std::string> uiTexts;
+	std::string uiText(const std::string& english) const;
 
 	const Object* object(const std::string& id) const;
 	const Object* object(const InventoryItem& it) const;     // found once, kept on the item
@@ -214,3 +218,5 @@ struct GameData
 std::string lower(const std::string& s);
 bool gameLoad(GameData& game, const char* path);
 bool gameLoadUiTheme(const char* path, UiThemeDef& t);   // only game.json's "ui" (the startup, before the game loads)
+bool gameLoadUiStrings(const char* path, std::unordered_map<std::string, std::string>& out);   // its "strings"
+bool gameLoadCellNames(const char* path, std::unordered_map<std::string, std::string>& out);   // its "translation"."cel"

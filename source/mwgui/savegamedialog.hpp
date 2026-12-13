@@ -1,10 +1,12 @@
-#pragma once
+﻿#pragma once
 
 #include <3ds.h>
 #include <string>
 #include <vector>
 
 #include "mwgui/widgets.hpp"
+
+struct GameData;
 
 // Save files on the SD card and saves shipped with the game data.
 //   sdmc:/3ds/mw3ds/save.json         autosave (cell changes, end of scripted runs)
@@ -52,7 +54,8 @@ std::string saveNewPath();
 // time for the column on the right
 void saveRow(const std::vector<SaveInfo>& saves, size_t i, std::string& left, std::string& right);
 // The list as UI rows; returns the row activated this frame (tap or A) or -1
-int uiSaveList(UiList& list, const std::vector<SaveInfo>& saves, float x, float y, float w, float h, bool keys = true);
+int uiSaveList(UiList& list, const std::vector<SaveInfo>& saves, float x, float y, float w, float h, bool keys = true,
+               const GameData* game = nullptr);
 
 // Whose saves the list shows: every character's (All, as it opens) or one character's, chosen from the list of the
 // characters the saves are of, which the "Character" button over the save list opens (3DS UI: Morrowind's own load
@@ -71,4 +74,5 @@ std::vector<int> saveFiltered(const SaveFilter& f, const std::vector<SaveInfo>& 
 // caller draws nothing else that frame (returns true). Y opens it too; keys false: the button is drawn, nothing opens
 // it. Choosing a character starts rows (the save list) again at its top; a character whose saves are all gone goes back
 // to All
-bool uiSaveFilter(SaveFilter& f, UiList& rows, const std::vector<SaveInfo>& saves, float y, float h, bool keys = true);
+bool uiSaveFilter(SaveFilter& f, UiList& rows, const std::vector<SaveInfo>& saves, float y, float h, bool keys = true,
+                  const GameData* game = nullptr);

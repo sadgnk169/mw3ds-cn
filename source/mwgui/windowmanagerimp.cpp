@@ -110,9 +110,10 @@ void itemInfo(const Object* o, float y, const std::string& extra)
 {
 	if (!o)
 		return;
-	char buf[64];
-	snprintf(buf, sizeof(buf), "Wt %.1f  Val %d", o->weight, o->value);
-	std::string right = extra.empty() ? std::string(buf) : extra;
+	char wbuf[16], vbuf[16];
+	snprintf(wbuf, sizeof(wbuf), "%.1f", o->weight);
+	snprintf(vbuf, sizeof(vbuf), "%d", o->value);
+	std::string right = extra.empty() ? uiShownf("Wt %s  Val %s", { wbuf, vbuf }) : extra;
 	float rw = uiTextWidth(right, 0.42f);
 	std::string name = o->name;
 	while (name.size() > 3 && uiTextWidth(name, 0.5f) > 300 - rw)

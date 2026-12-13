@@ -7,6 +7,6 @@
 void MWClass::Apparatus::toolTipStats(Session& s, const Object& o)
 {
 	char buf[96];
-	snprintf(buf, sizeof(buf), "Quality: %.2f", o.quality);
-	s.tip.emplace_back(buf, col::text);
+	snprintf(buf, sizeof(buf), "%.2f", o.quality);
+	s.tip.emplace_back(uiShownf("Quality: %s", { buf }), col::text);
 }

@@ -16,8 +16,8 @@ void MWClass::Armor::toolTipStats(Session& s, const Object& o, const InventoryIt
 			typeLabel += ":";
 		s.tip.emplace_back(typeLabel + " " + skillName(w, s.armorSkill(&o)), col::textDim);
 	}
-	char buf[96];
-	snprintf(buf, sizeof(buf), "Armor Rating: %d", o.armor);
-	s.tip.emplace_back(buf, col::text);
+	char num[16];
+	snprintf(num, sizeof(num), "%d", o.armor);
+	s.tip.emplace_back(uiShownf("Armor Rating: %s", { num }), col::text);
 	conditionTip(s, o, it);
 }

@@ -11,12 +11,22 @@ std::string Session::effectLabel(int effect, int skill, int attribute)
 {
 	auto it = w.game.magicEffects.find(effect);
 	std::string name = it != w.game.magicEffects.end() ? it->second.name : "Effect " + std::to_string(effect);
-	// "Fortify Attribute" + Strength -> "Fortify Strength"
+	// "Fortify Attribute" + Strength -> "Fortify Strength" (the translated names keep the same shape: 强化属性 -> 强化力量)
 	size_t p;
-	if (attribute >= 0 && (p = name.find("Attribute")) != std::string::npos)
-		name.replace(p, 9, attrName(w, attribute));
-	else if (skill >= 0 && (p = name.find("Skill")) != std::string::npos)
-		name.replace(p, 5, skillName(w, skill));
+	if (attribute >= 0)
+	{
+		if ((p = name.find("属性")) != std::string::npos)
+			name.replace(p, 6, attrName(w, attribute));
+		else if ((p = name.find("Attribute")) != std::string::npos)
+			name.replace(p, 9, attrName(w, attribute));
+	}
+	else if (skill >= 0)
+	{
+		if ((p = name.find("技能")) != std::string::npos)
+			name.replace(p, 6, skillName(w, skill));
+		else if ((p = name.find("Skill")) != std::string::npos)
+			name.replace(p, 5, skillName(w, skill));
+	}
 	return name;
 }
 
@@ -171,7 +181,8 @@ bool Session::brewPotion()
 		notify(w.game.gmst("snotifymessage8", "Your potion failed."));
 		return false;
 	}
-	potion.name = effectLabel(potion.effects[0].effect, potion.effects[0].skill, potion.effects[0].attribute) + " Potion";
+	potion.name = uiShownf("%s Potion", { effectLabel(potion.effects[0].effect, potion.effects[0].skill,
+		potion.effects[0].attribute) });
 	// The same potion again stacks with the first
 	std::string key;
 	for (auto& e : potion.effects)
@@ -189,7 +200,7 @@ bool Session::brewPotion()
 	lastBrewed = potion.id;
 	useSkill(16, 0);
 	playSound(-1, "potion success");
-	notify("You made a " + potion.name + ".");
+	notify(uiShownf("You made a %s.", { potion.name }));
 	logf("alchemy: made %s (%s, %zu effects, value %d, factor %.0f)", potion.id.c_str(), potion.name.c_str(),
 		potion.effects.size(), potion.value, factor);
 	return true;

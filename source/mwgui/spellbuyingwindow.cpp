@@ -34,7 +34,7 @@ void Session::drawSpells()
 	const Ref& r = w.refs[barterRef];
 	const ActorDef& def = w.game.actors[r.actor];
 	int gold = w.itemCount("gold_001");
-	header(w.game.gmst("sspells", "Spells") + " - " + def.name, "Gold: " + std::to_string(gold));
+	header(w.game.gmst("sspells", "Spells") + " - " + def.name, uiShownf("Gold: %s", { std::to_string(gold) }));
 	std::vector<std::string> known = knownSpells(), ids, rows;
 	std::vector<int> icons;
 	for (auto& id : def.spells)

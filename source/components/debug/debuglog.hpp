@@ -14,6 +14,11 @@ void logf(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 // however often it happens (a missing texture used in a hundred cells is one line). Any thread.
 void monitorOnce(const char* key, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
 void logExit();
+// Push what is buffered to the card now (the lid: the console may suspend before the main thread's 2 s flush)
+void logFlush();
+// A note that may be written from another thread than the main one (the APT hook): its own file, opened and closed each
+// time, so it never waits on the log's lock (which the main thread may hold while it is wedged)
+void sleepNote(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 // Called with each line (after it is written); nullptr to stop. Loading screens use it to show
 // progress, so a load that hangs shows where it stopped.
 void logSetHook(void (*hook)(const char* line));
@@ -26,6 +31,8 @@ extern const char* volatile g_workerAt;     // the streaming thread's mark
 #define MARK(where) (g_mainAt = (where))
 void watchdogStart();
 void watchdogStop();          // the quit (libctru's userAppExit hook calls it)
+// The console was asleep: drop the stall count, so a wake is not reported as a freeze that needed the power button
+void watchdogRestart();
 // A finer mark for a scope (a file read, a save write) on this thread's watchdog variable, the old
 // one back when it ends: a hang inside an SD operation names itself in watchdog.txt. Main or
 // streaming thread only (any other thread would write over the streaming thread's mark)

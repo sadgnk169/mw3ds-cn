@@ -6,6 +6,7 @@
 #include <tex3ds.h>
 #include <citro2d.h>
 #include "mwbase/session.hpp"
+#include "mwgui/widgets.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -58,7 +59,7 @@ void Session::useDoor(int ref)
 		int dest = r.destUnconverted ? -1 : r.destHasGrid ? w.gridCell(r.destGrid[0], r.destGrid[1]) : w.cellIndex(r.destCell);
 		if (dest < 0 && !r.destEnd)
 		{
-			notify(w.game.cellLabel(r.destCell) + " is not converted yet.");
+			notify(uiShownf("%s is not converted yet.", { w.game.cellLabel(r.destCell) }));
 			return;
 		}
 		if (r.obj && !r.obj->openSound.empty())

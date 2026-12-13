@@ -274,7 +274,7 @@ void Session::wearItem(InventoryItem* it, float amount)
 	it->condition = cond - loss < 0 ? 0 : cond - loss;
 	if (it->condition == 0)
 	{
-		notify(o->name + (o->recType == REC_WEAP ? " is broken." : " is broken and gives no protection."));
+		notify(uiShownf(o->recType == REC_WEAP ? "%s is broken." : "%s is broken and gives no protection.", { o->name }));
 		logf("combat: %s broke", o->id.c_str());
 		if (o->recType == REC_WEAP)
 			it->equipped = false;

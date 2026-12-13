@@ -97,6 +97,51 @@ void Engine::useTopDepth(bool depth16)
 	logf("display: top depth %s", depth16 ? "16-bit" : "24-bit and stencil");
 }
 
+// The lid (0.4.22). APT suspends the app on the sleep event and nothing used to notice the wake: the frame clock kept
+// the whole gap, the screens were left as the GPU had them, and the game sat on a black screen until the power button.
+// The hook only logs and raises a flag; the loop starts the clock again, tells the watchdog it was a sleep and lets a
+// vblank pass before the next frame.
+static aptHookCookie s_aptHook;
+static volatile bool s_awakeAgain = false;
+
+// Sleep is allowed only when nothing is in flight: a frame (milliseconds) or a whole load (seconds). What killed the
+// console was a lid closed in the middle of a load's GPU work — the save load's UI theme — which the frame alone did
+// not cover (0.4.24). Nested: a frame inside a load leaves the hold on when the frame ends.
+static int s_sleepHolds = 0;
+
+void sleepHoldOn()
+{
+	if (s_sleepHolds++ == 0)
+		aptSetSleepAllowed(false);
+}
+
+void sleepHoldOff()
+{
+	if (s_sleepHolds > 0 && --s_sleepHolds == 0)
+		aptSetSleepAllowed(true);
+}
+
+static void aptEventHook(APT_HookType type, void*)
+{
+	switch (type)
+	{
+	case APTHOOK_ONSUSPEND:
+		sleepNote("suspended, main at %s, frame %s, %d holds, load %s", g_mainAt, g_frameOpen ? "open" : "closed",
+			s_sleepHolds, g_loadInProgress ? "on" : "off");
+		break;
+	case APTHOOK_ONRESTORE:
+	case APTHOOK_ONWAKEUP:
+		s_awakeAgain = true;
+		sleepNote("awake, main at %s, %d holds", g_mainAt, s_sleepHolds);
+		break;
+	case APTHOOK_ONEXIT:
+		sleepNote("the app is closing, main at %s", g_mainAt);
+		break;
+	default:
+		break;
+	}
+}
+
 int Engine::go()
 {
 	if (!prepare())
@@ -146,6 +191,7 @@ bool Engine::prepare()
 	logInit();
 	crashHandlerInstall(0);
 	watchdogStart();
+	aptHook(&s_aptHook, aptEventHook, nullptr);
 	linearLockInit();
 	char sysCore[64] = "";
 	if (g_sysCoreThreads)
@@ -258,6 +304,7 @@ bool Engine::prepare()
 		if (startSave == "quit")
 		{
 			delete session;
+			uiSetStrings(uiStartupStrings());   // (its table went with it: the title screen's words, never freed)
 			audioExit();
 			uiExit();
 			rendererExit();
@@ -270,13 +317,13 @@ bool Engine::prepare()
 		}
 		logf("title: %s", startSave.empty() ? "new game" : startSave.c_str());
 		MARK("after the title");
-		drawLoading(top, bottom, "Loading...");
+		drawLoading(top, bottom, uiShownf("Loading...", {}).c_str());
 		MARK("loading screen drawn");
 		loadStart = osGetTime();
 	}
 	session->dataDir = dataDir;
 	{
-		LoadingProgress progress(top, bottom, "Loading...");
+		LoadingProgress progress(top, bottom, uiShownf("Loading...", {}));
 		loaded = session->start(dataDir, startCell, startSave.empty() ? nullptr : startSave.c_str());
 		if (loaded)
 		{
@@ -285,6 +332,7 @@ bool Engine::prepare()
 			session->warmWeapon();          // (the first draw reads nothing: behind this loading screen)
 			logf("heap: + view model %d KB", mallinfo().uordblks / 1024);
 			uiLoadTheme(dataDir, session->w.game.ui);
+			uiSetStrings(&session->w.game.uiTexts);
 			logf("heap: + ui theme %d KB", mallinfo().uordblks / 1024);
 			g_splashes = session->w.game.art.splash;
 		}
@@ -292,6 +340,7 @@ bool Engine::prepare()
 	if (!testRun && !retryFromTitle(loaded))
 	{
 		delete session;
+		uiSetStrings(uiStartupStrings());   // (its table went with it: the title screen's words, never freed)
 		audioExit();
 		uiExit();
 		rendererExit();
@@ -330,19 +379,21 @@ bool Engine::retryFromTitle(bool& loadedOut)
 		std::string notice = needs.empty() ? "That save couldn't be read. Choose another, or a new game."
 			: "That save needs the " + needs + " add-on, which this game data doesn't have. Choose another, or a new game.";
 		delete session;
+		uiSetStrings(uiStartupStrings());   // (its table went with it: the title screen's words, never freed)
 		session = new Session();
 		session->dataDir = dataDir;
 		std::string pick = titleScreen(top, bottom, dataDir, notice.c_str());
 		if (pick == "quit")
 			return false;
-		drawLoading(top, bottom, "Loading...");
-		LoadingProgress progress(top, bottom, "Loading...");
+		drawLoading(top, bottom, uiShownf("Loading...", {}).c_str());
+		LoadingProgress progress(top, bottom, uiShownf("Loading...", {}));
 		loadedOut = session->start(dataDir, "", pick.empty() ? nullptr : pick.c_str());
 		if (loadedOut)
 		{
 			session->vm.load(session->w);
 			session->warmWeapon();          // (the first draw reads nothing: behind this loading screen)
 			uiLoadTheme(dataDir, session->w.game.ui);
+			uiSetStrings(&session->w.game.uiTexts);
 			g_splashes = session->w.game.art.splash;
 		}
 	}
@@ -352,6 +403,16 @@ bool Engine::retryFromTitle(bool& loadedOut)
 // One pass of the loop: input, the scripted step, the update, both screens drawn; false: the loop ends
 bool Engine::frame()
 {
+	// The console slept with the app in it (see aptEventHook): start the frame clock again, say the gap was a sleep and
+	// not a freeze, let a vblank pass, and draw this frame from scratch
+	if (s_awakeAgain)
+	{
+		s_awakeAgain = false;
+		gspWaitForVBlank();
+		lastTick = svcGetSystemTick();
+		watchdogRestart();
+		logf("sleep: awake again, drawing, main at %s", g_mainAt);
+	}
 	hidScanInput();
 	irrstScanInput();
 	u32 down = hidKeysDown(), held = hidKeysHeld(), up = hidKeysUp();
@@ -433,7 +494,7 @@ bool Engine::frame()
 			SwkbdState kb;
 			char name[32] = {};
 			swkbdInit(&kb, SWKBD_TYPE_NORMAL, 2, 24);
-			swkbdSetHintText(&kb, "What is your name?");
+			swkbdSetHintText(&kb, uiShownf("What is your name?", {}).c_str());
 			swkbdSetValidation(&kb, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
 			SwkbdButton button = swkbdInputText(&kb, name, sizeof(name));
 			session->setName(button == SWKBD_BUTTON_CONFIRM ? name : "Stranger");
@@ -455,16 +516,19 @@ bool Engine::frame()
 			bool classDesc = session->wantText == Session::TEXT_CLASSDESC;  // the made class's description (may be empty)
 			bool offer = session->wantText == Session::TEXT_OFFER;          // the gold offered in a barter: the number pad
 			bool count = session->wantText == Session::TEXT_BARTERCOUNT;  // how many of a stack: the number pad, no more digits than the stack has
-			std::string countHint = "How many? At most " + std::to_string(session->barterCountMax);
+			std::string countHint = uiShownf("How many? At most %s", { std::to_string(session->barterCountMax) });
 			if (offer)
 				swkbdInit(&kb, SWKBD_TYPE_NUMPAD, 2, 6);
 			else if (count)
 				swkbdInit(&kb, SWKBD_TYPE_NUMPAD, 2, (int)std::to_string(session->barterCountMax).size());
 			else
 				swkbdInit(&kb, SWKBD_TYPE_NORMAL, 2, console || classDesc ? 200 : 31);
-			swkbdSetHintText(&kb, offer ? "Your offer (gold)" : count ? countHint.c_str() : console ? "Script line, e.g. Player->AddItem gold_001 100" : search ? "Search"
-				: classDesc ? "Describe your class" : session->wantText == Session::TEXT_CLASSNAME ? "Name your class"
-				: session->screen == SCR_ENCHANT ? "Name the item" : "Name the spell");
+			std::string hintText = offer ? uiShownf("Your offer (gold)", {}) : count ? countHint
+				: console ? std::string("Script line, e.g. Player->AddItem gold_001 100") : search ? uiShownf("Search", {})
+				: classDesc ? uiShownf("Describe your class", {})
+				: session->wantText == Session::TEXT_CLASSNAME ? uiShownf("Name your class", {})
+				: session->screen == SCR_ENCHANT ? uiShownf("Name the item", {}) : uiShownf("Name the spell", {});
+			swkbdSetHintText(&kb, hintText.c_str());
 			swkbdSetInitialText(&kb, session->textNow().c_str());
 			if (!search && !console && !classDesc && !offer)
 				swkbdSetValidation(&kb, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
@@ -519,23 +583,25 @@ bool Engine::frame()
 	{
 		bool testGodKept = session->testGod, testGodBlowsKept = session->testGodBlows, testLegitKept = session->testLegit;
 		int gammaKept = g_gammaPct, autoGammaKept = g_autoGamma;     // (the new session reads settings.txt)
-		drawLoading(top, bottom, "Loading...");
+		drawLoading(top, bottom, uiShownf("Loading...", {}).c_str());
 		std::string path = session->reloadPath.empty() ? kSavePath : session->reloadPath;
 		logf("reload from %s, heap used %d KB", path.c_str(), mallinfo().uordblks / 1024);
 		session->shutdown();
 		logf("reload: after shutdown, heap used %d KB", mallinfo().uordblks / 1024);
 		delete session;
+		uiSetStrings(uiStartupStrings());   // (its table went with it: the title screen's words, never freed)
 		logf("reload: after the old session, heap used %d KB, %d zopen streams open", mallinfo().uordblks / 1024, zOpenCount());
 		session = new Session();
 		session->dataDir = dataDir;
 		{
-			LoadingProgress progress(top, bottom, "Loading...");
+			LoadingProgress progress(top, bottom, uiShownf("Loading...", {}));
 			loaded = session->start(dataDir, "", path.c_str());
 			if (loaded)
 			{
 				session->vm.load(session->w);
 				session->warmWeapon();          // (the first draw reads nothing: behind this loading screen)
 				uiLoadTheme(dataDir, session->w.game.ui);
+			uiSetStrings(&session->w.game.uiTexts);
 		g_splashes = session->w.game.art.splash;
 			}
 		}
@@ -562,7 +628,8 @@ bool Engine::frame()
 	// A door to another cell: show the loading screen for a frame, then load
 	if (loaded && session->travelCell >= 0)
 	{
-		std::string text = "Loading " + session->w.cells[session->travelCell].name + "...";
+		std::string text = uiShownf("Loading %s...",
+			{ session->w.game.cellLabel(session->w.cells[session->travelCell].name) });
 		drawLoading(top, bottom, text.c_str());
 		LoadingProgress progress(top, bottom, text);
 		session->finishTravel();
@@ -583,7 +650,7 @@ bool Engine::frame()
 		int ci = want.empty() ? session->w.current : session->w.cellIndex(want);
 		if (ci >= 0 && ci != session->w.current)
 		{
-			drawLoading(top, bottom, ("Loading " + want + "...").c_str());
+			drawLoading(top, bottom, uiShownf("Loading %s...", { want }).c_str());
 			const LevelCell& lc = session->w.cells[ci];
 			if (!lc.interior)
 			{
@@ -608,6 +675,11 @@ bool Engine::frame()
 	// Pictures kept for long go to VRAM while nothing draws from them (platform/linear.hpp)
 	texToVramNow();
 	MARK("frame begin");
+	g_frameOpen = true;
+	// Not while a frame is open: a console that suspended in the middle of one (between FrameBegin and FrameEnd) never
+	// came back — the GPU's completion event it was waiting for was gone. The lid's sleep now waits for the frame to
+	// end (milliseconds), which is the state that woke up cleanly in the 19:39 log.
+	sleepHoldOn();
 	C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 	{
 		u64 since = workEnd;
@@ -844,12 +916,13 @@ bool Engine::frame()
 		drawProfAdd(DRAWP_HUD, drawSince);
 		uiPeakTop = std::max(uiPeakTop, g_uiDraws);
 	}
-	// The HUD (no menu, no message up) is drawn every third frame, and then only what changed, over its picture kept on
-	// the bottom screen (Session::drawHudKept): whole it is 330 pieces of text and frame, 5 ms of an Old 3DS's frame, and
-	// most of it shows the same for minutes. Menus and messages draw every frame (taps, scrolling), and so does the HUD,
-	// whole, while a finger is on the screen or just lifted: its buttons, quick slots and map read the tap as they draw
+	// The HUD (no menu, no message up) is checked every sixth frame, and then only what changed, over its picture kept
+	// on the bottom screen (Session::drawHudKept): whole it is 330 pieces of text and frame, 5 ms of an Old 3DS's frame,
+	// and most of it shows the same for minutes. Every third it was a fifth of the budget; the bars and the aim line
+	// still go in on the frames between (that is what drawHudKept draws when the key matches). Menus and messages draw
+	// every frame (taps, scrolling), and so does the HUD, whole, while a finger is on the screen or just lifted
 	bool hudOnly = loaded && session->screen == SCR_NONE && session->messages.empty() && !session->wantName;
-	if (!hudOnly || g_mainFrames % 3 == 0 || ui.touching || ui.tapped)
+	if (!hudOnly || g_mainFrames % 6 == 0 || ui.touching || ui.tapped)
 	{
 		extern int g_uiDraws, g_hudPieces;
 		g_uiDraws = 0;
@@ -874,6 +947,8 @@ bool Engine::frame()
 	MARK("frame end");
 	g_mainFrames++;
 	C3D_FrameEnd(0);
+	g_frameOpen = false;
+	sleepHoldOff();
 	// The frame's drawing work (renderingmanager.cpp): kept for the log and the PC build's GPU estimate, counted afresh
 	extern u32 g_frameDraws, g_frameTris, g_lastDraws, g_lastTris;
 	static u32 secDraws = 0, secTris = 0;
@@ -1006,6 +1081,7 @@ void Engine::shutdown()
 	session->shutdown();
 	exitStep("exit: session delete");
 	delete session;
+	uiSetStrings(uiStartupStrings());   // (its table went with it: the title screen's words, never freed)
 	// (the distant land outlives a session; its file, open on romfs, has to close before romfs goes: userAppExit)
 	exitStep("exit: distant land");
 	distantFree();

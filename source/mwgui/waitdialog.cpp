@@ -158,9 +158,9 @@ void Session::drawRest()
 	if (restDone >= 0)
 	{
 		// The hours pass a few frames each; a script's WakeUpPC or B ends it early
-		char buf[64];
-		snprintf(buf, sizeof(buf), "%s  %d / %d", restSleep ? "Resting" : "Waiting", restDone, restTotal);
-		uiTextCentered(160, 96, 0.5f, col::text, buf);
+		std::string restLabel = uiShownf(restSleep ? "Resting" : "Waiting", {}) + "  " + std::to_string(restDone) + " / "
+			+ std::to_string(restTotal);
+		uiTextCentered(160, 96, 0.5f, col::text, restLabel);
 		uiBar(40, 120, 240, 12, restTotal > 0 ? (float)restDone / restTotal : 1.0f, col::header);
 		bool stop = uiButton(110, 196, 100, 32, w.game.gmst("scancel", "Cancel"), true) || (in.down & KEY_B);
 		if (!stop && !w.wakeUp && ++restFrames >= kRestFramesPerHour)

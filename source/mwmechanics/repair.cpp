@@ -52,7 +52,7 @@ void Session::repairOne(int item)
 		logf("repair: %s with %s, chance %.0f, roll %d", it.id.c_str(), to->id.c_str(), x, roll);
 		if (--t.condition <= 0)
 		{
-			notify(to->name + " is used up.");
+			notify(uiShownf("%s is used up.", { to->name }));
 			w.removeItem(t.id, 1);
 			repairTool = -1;
 		}

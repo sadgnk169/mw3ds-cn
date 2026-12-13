@@ -8,11 +8,13 @@
   classes / races / birthsigns / skills / globals / gmst
   sounds     sound id -> converted file, plus voice files used by Say / responses
 """
+import json
 import re
 import math
 import struct
 
-from mwfiles import DATA_FILES, bloodmoon, game_path, read_game, read_records, text, tribunal
+from mwfiles import (DATA_FILES, MASTER, bloodmoon, game_path, load_order, read_game, read_records, text,
+                     tribunal)
 from mwscript import ScriptError, compile_script, compile_snippet
 from creature import creature_stats, script_weapon
 from npclooks import look_tiers, runtime_items
@@ -89,6 +91,24 @@ def z(d):
 def txt(s):
     """Display text of a record string (already decoded in the release's code page: mwfiles.text)."""
     return s or ""
+
+
+_book_overrides = None
+
+
+def book_override(rec):
+    """A book's page text from Data Files\\MW3DS_books.json when a translation gives one (record id -> the same
+    Morrowind markup the record's TEXT holds), else None: the plugin's own text stands."""
+    global _book_overrides
+    if _book_overrides is None:
+        _book_overrides = {}
+        path = game_path(DATA_FILES, "MW3DS_books.json")
+        if path.is_file():
+            try:
+                _book_overrides = {k.lower(): v for k, v in json.loads(path.read_text(encoding="utf-8-sig")).items()}
+            except (OSError, ValueError) as e:
+                print(f"  books: {path.name} could not be read ({e})")
+    return _book_overrides.get(rec.id.lower())
 
 
 def book_text(s):
@@ -369,7 +389,7 @@ def info_conditions(info):
     for i, (t, d) in enumerate(subs):
         if t != "SCVR":
             continue
-        s = text(d)
+        s = text(d, info.codec)
         val = 0
         if i + 1 < len(subs) and subs[i + 1][0] in ("INTV", "FLTV"):
             nd = subs[i + 1][1]
@@ -452,8 +472,32 @@ VOICE_TOPICS = ("hello", "idle", "attack", "hit", "flee", "thief", "intruder")
 
 def build_dialogue(db, actors, locals_by_actor, globals_, errors):
     """Topics, greetings and voice lines any of the level's actors can say."""
+    # The Chinese patch renames a topic by editing its DIAL id, and records are merged by id: the English original
+    # stays behind with the same INFOs (INAM) and English replies, so the topic list showed both ("Abolitionists"
+    # beside "废奴主义者"). Keep the Chinese one and drop the English twin
+    cjk = re.compile(r"[\u4e00-\u9fff]")
+    groups = {}
+    chinese = []
+    for dial in db["dialogue"]:
+        if dial["type"] == 0:
+            inams = frozenset(i.zstr("INAM") for i in dial["infos"] if i.zstr("INAM"))
+            if inams:
+                groups.setdefault(inams, []).append(dial)
+                if cjk.search(dial["name"]):
+                    chinese.append(inams)
+    stale = {id(d) for g in groups.values() if any(cjk.search(d["name"]) for d in g)
+             for d in g if not cjk.search(d["name"])}
+    # Two originals the patch merged into one Chinese topic do not share their INFOs exactly ("Argonian" and
+    # "Argonians"): an English topic whose INFOs the Chinese one already answers is the same leftover
+    for dial in db["dialogue"]:
+        if dial["type"] == 0 and not cjk.search(dial["name"]):
+            inams = frozenset(i.zstr("INAM") for i in dial["infos"] if i.zstr("INAM"))
+            if inams and any(c >= inams for c in chinese):
+                stale.add(id(dial))
     topics = []
     for dial in db["dialogue"]:
+        if id(dial) in stale:
+            continue
         dtype = dial["type"]
         if dtype not in (0, 1, 2, 3):
             continue                # 3: persuasion reactions and service / info refusals
@@ -489,12 +533,23 @@ def build_dialogue(db, actors, locals_by_actor, globals_, errors):
 
 
 def plugin_journal_infos(quest_ids):
-    """Journal INFOs of Tribunal.esm and Bloodmoon.esm for the given quests, as {quest: {INAM: record}}.
+    """Journal INFOs of the add-ons and of the load order's plugins for the given quests, as {quest: {INAM: record}}.
     Morrowind.esm carries no QSTN / QSTF / QSTR at all: the quest names and the finished / restart flags
-    of its own quests are in these two files, which replace its entries by INAM and add new ones."""
+    of its own quests are in these two files, which replace its entries by INAM and add new ones.
+    A translated plugin is read last, so its entries win over the add-ons' English ones."""
     out = {}
-    for name in ("Tribunal.esm", "Bloodmoon.esm"):
-        path = game_path(DATA_FILES, name)
+    paths = [game_path(DATA_FILES, name) for name in ("Tribunal.esm", "Bloodmoon.esm")]
+    seen = {p.name.lower() for p in paths}
+    paths += [p for p in load_order() if p.name.lower() not in seen and p.name.lower() != MASTER.lower()]
+    # The Chinese Tribunal patch names Morrowind's own quests in Chinese (620 QSTN, the same ids the English
+    # add-ons use) and the Chinese base patch has none: read it for the titles even in a base-game-only build,
+    # last so its names win. Its other records are not merged: the ids are quests this build does not have
+    for extra in ("tes3cn_Tribunal.esp", "tes3cn_Bloodmoon.esp"):
+        p = game_path(DATA_FILES, extra)
+        if p.exists() and p.name.lower() not in seen:
+            paths.append(p)
+            seen.add(p.name.lower())
+    for path in paths:
         if not path.exists():
             continue
         cur = None
@@ -596,7 +651,7 @@ def object_entry(rec):
             e["effects"] = [{"effect": eff[0], "skill": sk[0], "attribute": at[0], "min": INGREDIENT_MAGNITUDE,
                              "max": INGREDIENT_MAGNITUDE, "duration": INGREDIENT_DURATION, "range": 0}]
     if t == "BOOK":
-        e["text"] = book_text(rec.zstr("TEXT"))
+        e["text"] = book_text(book_override(rec) or rec.zstr("TEXT"))
         e["scroll"] = i32(rec.get("BKDT"), 8)
         if i32(rec.get("BKDT"), 12) >= 0:
             e["skill"] = i32(rec.get("BKDT"), 12)          # skill book: raises it on first read
@@ -930,7 +985,7 @@ def build(db, cells, actor_records, actor_cells):
         # FADT: favoured attributes, per rank (attribute 1, attribute 2, primary skill, favoured skill,
         # faction reputation) and the favoured skills: what promotion asks for
         factions[fid] = {"name": txt(rec.zstr("FNAM")) or rec.id,
-                         "ranks": [txt(z(d)) for t, d in rec.subs if t == "RNAM"],
+                         "ranks": [txt(text(d, rec.codec)) for t, d in rec.subs if t == "RNAM"],
                          "attrs": list(struct.unpack_from("<2i", fadt, 0)) if fadt else [],
                          "reqs": [list(struct.unpack_from("<5i", fadt, 8 + 20 * k)) for k in range(10)] if fadt else [],
                          "skills": [x for x in struct.unpack_from("<7i", fadt, 208) if x >= 0] if fadt else [],

@@ -16,7 +16,10 @@ std::vector<KeywordMatch> dialogueFindKeywords(const std::string& text, const st
 	std::vector<KeywordMatch> found, out;
 	for (size_t i = 0; i < l.size(); i++)
 	{
-		if (i > 0 && !strchr(kWordStarts, l[i - 1]))
+		// (Chinese runs its words together: a topic named inside a translated response starts after any non-ASCII
+		//  character, where an English one starts after a word separator)
+		const unsigned char prev = i ? (unsigned char)l[i - 1] : 0;
+		if (i > 0 && !strchr(kWordStarts, prev) && prev < 0x80)
 			continue;
 		for (size_t k = 0; k < keywords.size(); k++)
 		{

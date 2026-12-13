@@ -493,7 +493,7 @@ void Session::drawMapView(float x, float y, float vw, float vh, float zoom, bool
 				if (!w.mapKnown.count(lower(l.text)) || !toScreen(l.x, l.y, &sx, &sy))
 					continue;
 				float size = 12.0f + 2.0f * floorf(sqrtf((float)std::max(1, mapLabelCells[k])) - 1.0f) + (zoom >= 3.0f ? 2.0f : 0.0f);
-				markers.push_back({ sx, sy, size, (int)k, l.text });
+				markers.push_back({ sx, sy, size, (int)k, w.game.cellLabel(l.text) });
 			}
 		}
 		// The player's notes outdoors (Tribunal)

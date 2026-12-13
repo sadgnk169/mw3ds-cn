@@ -122,7 +122,7 @@ void Session::finishTravel()
 	if (!w.enterCell(dest))
 	{
 		logf("travel: failed to load %s (linear free %lu KB)", w.cells[dest].name.c_str(), linearSpaceFree() / 1024);
-		notify("Could not load " + w.cells[dest].name + " (out of memory?). See log.txt.");
+		notify(uiShownf("Could not load %s (out of memory?). See log.txt.", { w.cells[dest].name }));
 		return;
 	}
 	if (g_profile.cleanAtDoors && !w.streamJob)
@@ -211,7 +211,7 @@ bool Session::travelGo(int sel)
 	}
 	if (dest < 0)
 	{
-		notify(d.cell + " is not converted yet.");
+		notify(uiShownf("%s is not converted yet.", { w.game.cellLabel(d.cell) }));
 		return false;
 	}
 	w.removeItem("gold_001", price);
@@ -238,7 +238,7 @@ void Session::drawTravel()
 	const Ref& r = w.refs[barterRef];
 	const ActorDef& def = w.game.actors[r.actor];
 	int gold = w.itemCount("gold_001");
-	header(w.game.gmst("stravel", "Travel") + " - " + def.name, "Gold: " + std::to_string(gold));
+	header(w.game.gmst("stravel", "Travel") + " - " + def.name, uiShownf("Gold: %s", { std::to_string(gold) }));
 	std::vector<std::string> rows;
 	for (auto& d : def.travel)
 		rows.push_back(w.game.cellLabel(d.cell) + "   " + std::to_string(travelPrice(barterRef, d)) + "g");

@@ -167,6 +167,69 @@ static std::vector<const Topic*> topicsNamedIn(World& w, const std::string& text
 	return out;
 }
 
+// A translated response ends with "{topic,other}" naming the topics it opens: the names become known, and the group
+// is not part of what the player reads (the release spells hints that way; the original had none)
+static std::vector<std::string> braceTopics(const std::string& text)
+{
+	std::vector<std::string> names;
+	for (size_t at = text.find('{'); at != std::string::npos; at = text.find('{', at + 1))
+	{
+		size_t end = text.find('}', at);
+		if (end == std::string::npos)
+			break;
+		std::string group = text.substr(at + 1, end - at - 1);
+		for (size_t s = 0; s <= group.size();)
+		{
+			size_t comma = group.find_first_of(",\xef\xbc\x8c\xe3\x80\x81", s);   // , ， 、
+			std::string name = group.substr(s, comma == std::string::npos ? std::string::npos : comma - s);
+			while (!name.empty() && (name.front() == ' ' || name.front() == '\t'))
+				name.erase(name.begin());
+			while (!name.empty() && (name.back() == ' ' || name.back() == '\t'))
+				name.pop_back();
+			if (!name.empty())
+				names.push_back(name);
+			if (comma == std::string::npos)
+				break;
+			s = comma + 1;
+		}
+		at = end;
+	}
+	return names;
+}
+
+static std::string braceTopicsRemoved(const std::string& text)
+{
+	if (text.find('{') == std::string::npos)
+		return text;
+	std::string out;
+	size_t pos = 0;
+	for (size_t at = text.find('{'); at != std::string::npos; at = text.find('{', pos))
+	{
+		size_t end = text.find('}', at);
+		if (end == std::string::npos)
+			break;
+		out += text.substr(pos, at - pos);
+		pos = end + 1;
+	}
+	out += text.substr(pos);
+	while (!out.empty() && (out.back() == ' ' || out.back() == '\t'))
+		out.pop_back();
+	return out;
+}
+
+static void learnBraces(World& w, const std::string& text, int speaker)
+{
+	for (const std::string& name : braceTopics(text))
+	{
+		const Topic* t = w.game.topic(name);
+		if (t && t->type == TOPIC_TOPIC && !w.knownTopics.count(t->lower) && dialogueTopicAnswers(w, *t, speaker))
+		{
+			w.knownTopics.insert(t->lower);
+			logf("dialogue: learned %s (%s)", t->name.c_str(), "hint");
+		}
+	}
+}
+
 static void learnTopics(World& w, const std::string& text, int speaker)
 {
 	dialogueUpdateGlobals(w);
@@ -197,7 +260,9 @@ std::string dialogueNamedBy(const std::string& topicLower)
 static void respond(Dialogue& d, World& w, ScriptHost& host, const Info& info, const std::string& header,
 	const std::string& logTopic, bool learnFirst = false)
 {
-	std::string text = dialogueSubstitute(w, info.text, d.ref);
+	const size_t knownBefore = w.knownTopics.size();
+	const bool infoHasScript = !info.script.empty();
+	std::string text = braceTopicsRemoved(dialogueSubstitute(w, info.text, d.ref));
 	logf("dialogue: [%s] %.90s", header.c_str(), text.c_str());
 	d.history.push_back({ header, text });
 	// The journal's Topics index keeps what was said about a topic (not greetings), once each
@@ -235,8 +300,14 @@ static void respond(Dialogue& d, World& w, ScriptHost& host, const Info& info, c
 	// Topics named in the line, after its result script (which may set the stage that gives the speaker an
 	// answer) and from the line as written, before substitution (OpenMW's order)
 	if (!learnFirst)
+	{
 		learnTopics(w, info.text, d.ref);
-	dialogueRefreshTopics(d, w);
+		learnBraces(w, info.text, d.ref);
+	}
+	// A list of known topics and what this speaker answers only moves when one of the two does; the probe behind
+	// it walks every response, which cost up to 1.8 s a rebuild on a filled list
+	if (d.topics.empty() || infoHasScript || w.knownTopics.size() != knownBefore)
+		dialogueRefreshTopics(d, w);
 	d.revision++;
 }
 

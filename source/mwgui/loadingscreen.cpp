@@ -38,13 +38,21 @@ static int s_splash = -1;
 void drawLoading(C3D_RenderTarget* top, C3D_RenderTarget* bottom, const char* text,
 	const char* detail, float seconds)
 {
+	// Never inside a frame another drawing opened: citro3d has one command list, and a second FrameBegin there is
+	// what corrupted the heap in 0.4.21's crashes
+	if (g_frameOpen)
+		return;
 	// (marked: the Old 3DS froze on hardware right after New game, before anything the load logs)
 	const char* savedAt = g_mainAt;
 	UiInput none = {};
 	MARK("loading screen: ui");
 	uiBeginFrame(none);
 	MARK("loading screen: frame begin");
-	C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+	g_frameOpen = true;
+	sleepHoldOn();                      // (never suspend inside a frame: that is the case that did not wake up)
+	// No sync with the previous frame: the loading screen redraws a few times a second, and this wait is the one a
+	// suspend in the middle left hanging (0.4.23)
+	C3D_FrameBegin(0);
 	MARK("loading screen: draw");
 	linearRetire();
 	C2D_Prepare();
@@ -98,8 +106,13 @@ void drawLoading(C3D_RenderTarget* top, C3D_RenderTarget* bottom, const char* te
 	}
 	MARK("loading screen: frame end");
 	C3D_FrameEnd(0);
+	g_frameOpen = false;
+	sleepHoldOff();
 	g_mainAt = savedAt;
 }
+
+bool g_frameOpen = false;
+bool g_loadInProgress = false;
 
 // While a load runs, each log line the main thread writes redraws the loading screen with it
 // (a few times a second at most)
@@ -119,6 +132,10 @@ static void loadingProgress(const char* line)
 	if (id != s_progress.mainThread)
 		return;
 	s_progress.last = line;
+	// The engine may be in the middle of its own frame right now (this runs from logf): opening the loading screen's
+	// frame inside that one corrupts citro3d's command list. The line is kept, and the next safe draw shows it.
+	if (g_frameOpen)
+		return;
 	u64 now = osGetTime();
 	if (now - s_progress.drawn < 150)
 		return;
@@ -130,9 +147,23 @@ static void loadingProgress(const char* line)
 // (it is loaded again with the rest). Without it they write in the 3DS's system font
 void loadStartupTheme(const char* dataDir)
 {
+	sleepHoldOn();          // (its textures upload too: a lid closed here is the same hazard as a save load's, 0.4.24)
 	UiThemeDef t;
-	if (gameLoadUiTheme((std::string(dataDir) + "/game.json").c_str(), t))
+	const std::string json = std::string(dataDir) + "/game.json";
+	if (gameLoadUiTheme(json.c_str(), t))
 		uiLoadTheme(dataDir, t);
+	// The title screen and the save list are drawn before any session exists: their words come from the same file
+	std::unordered_map<std::string, std::string> words;
+	if (gameLoadUiStrings(json.c_str(), words))
+	{
+		uiSetStartupStrings(std::move(words));
+		uiSetStrings(uiStartupStrings());
+	}
+	// ...and so do the cell names a save's place is written as: without them the save list reads in English
+	std::unordered_map<std::string, std::string> cells;
+	if (gameLoadCellNames(json.c_str(), cells))
+		uiSetStartupCells(std::move(cells));
+	sleepHoldOff();
 }
 
 // The title music (OpenMW's titleMusic), from the converter's fixed name: started once, for the Morrowind logo and the
@@ -467,7 +498,11 @@ void wrongConsoleScreen(C3D_RenderTarget* top, C3D_RenderTarget* bottom, int max
 		"and install build\\mw3ds-o3ds.cia.",
 	};
 	char detail[64];
-	snprintf(detail, sizeof(detail), "textures up to %d texels (an Old 3DS takes %d)", maxTex, kOld3dsMaxTex);
+	char mt[16], om[16];
+	snprintf(mt, sizeof(mt), "%d", maxTex);
+	snprintf(om, sizeof(om), "%d", kOld3dsMaxTex);
+	snprintf(detail, sizeof(detail), "%s",
+		uiShownf("textures up to %s texels (an Old 3DS takes %s)", { mt, om }).c_str());
 	struct stat st;
 	bool scripted = stat("sdmc:/3ds/mw3ds/autoinput.txt", &st) == 0 || stat("sdmc:/3ds/mw3ds/autocam.txt", &st) == 0
 		|| stat("sdmc:/3ds/mw3ds/autoshot", &st) == 0;
@@ -559,6 +594,10 @@ LoadingProgress::LoadingProgress(C3D_RenderTarget* top, C3D_RenderTarget* bottom
 	svcGetThreadId(&s_progress.mainThread, CUR_THREAD_HANDLE);
 	logSetHook(loadingProgress);
 	gammaLoadStart();                // (the camera reading, where it is the light sensor: hidden by the load)
+	// The whole load holds the sleep off: a lid closed in the middle of the GPU work (the save load's UI theme) never
+	// woke up again (0.4.24); the console sleeps a few seconds later, from the idle state that does wake
+	g_loadInProgress = true;
+	sleepHoldOn();
 }
 
 // The last step, whatever the throttle skipped, and that the first frame comes next: if the
@@ -570,4 +609,6 @@ LoadingProgress::~LoadingProgress()
 	std::string text = s_progress.last + "\n\nLoaded. Starting the first frame...";
 	drawLoading(s_progress.top, s_progress.bottom, s_progress.title.c_str(), text.c_str(),
 		(osGetTime() - s_progress.start) / 1000.0f);
+	g_loadInProgress = false;
+	sleepHoldOff();
 }

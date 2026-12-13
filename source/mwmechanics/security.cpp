@@ -89,7 +89,7 @@ void Session::useTool(InventoryItem& tool)
 	}
 	if (--tool.condition <= 0)
 	{
-		notify(o->name + " is used up.");
+		notify(uiShownf("%s is used up.", { o->name }));
 		w.removeItem(tool.id, 1);
 	}
 }

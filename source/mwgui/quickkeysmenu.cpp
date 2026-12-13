@@ -12,8 +12,8 @@ static const char* kQuickDir[4] = { "Up", "Right", "Down", "Left" };
 static std::string quickKeyName(int k)
 {
 	if (g_controlLayout == CONTROLS_GOLDENEYE || stylusLayout() || classicOld())
-		return std::string(kQuickDir[k]) + " (tap its slot)";
-	return std::string("D-Pad ") + kQuickDir[k];
+		return uiShownf("%s (tap its slot)", { uiShownf(kQuickDir[k], {}) });
+	return uiShownf("D-Pad %s", { uiShownf(kQuickDir[k], {}) });
 }
 
 bool Session::assignQuickKey(const std::string& entry, const std::string& name)
@@ -30,7 +30,7 @@ bool Session::assignQuickKey(const std::string& entry, const std::string& name)
 		{
 			w.stats.quickKeys[k] = entry;
 			uiConsume(KEY_DUP | KEY_DRIGHT | KEY_DDOWN | KEY_DLEFT);
-			notify("Quick key " + quickKeyName(k) + ": " + name);
+			notify(uiShownf("Quick key %s: %s", { quickKeyName(k), name }));
 			playSound(-1, "Menu Click");
 			return true;
 		}
@@ -42,8 +42,8 @@ void Session::useQuickKey(int k)
 	const std::string& q = w.stats.quickKeys[k];
 	if (q.empty())
 	{
-		notify("Quick key " + quickKeyName(k) + " is empty: highlight an item or spell in "
-			"Inventory or Magic, hold Y and press " + kQuickDir[k] + ".");
+		notify(uiShownf("Quick key %s is empty: highlight an item or spell in Inventory or Magic, hold Y and press %s.",
+			{ quickKeyName(k), uiShownf(kQuickDir[k], {}) }));
 		return;
 	}
 	if (q.compare(0, 6, "magic:") == 0)
@@ -54,11 +54,11 @@ void Session::useQuickKey(int k)
 		bool have = io ? w.itemCount(id.substr(5)) > 0 : std::find(known.begin(), known.end(), id) != known.end();
 		if (!have)
 		{
-			notify(io ? "You no longer have " + io->name + "." : "You don't know that spell.");
+			notify(io ? uiShownf("You no longer have %s.", { io->name }) : "You don't know that spell.");
 			return;
 		}
 		w.stats.selectedSpell = id;
-		notify((io ? io->name.str() : w.game.spells[id].name) + " is ready (" + castHint() + ").");
+		notify(uiShownf("%s is ready (%s).", { io ? io->name.str() : w.game.spells[id].name, castHint() }));
 		return;
 	}
 	std::string id = q.compare(0, 4, "inv:") == 0 ? q.substr(4) : q;
@@ -72,7 +72,7 @@ void Session::useQuickKey(int k)
 	const Object* o = w.game.object(id);
 	if (idx < 0 || !o)
 	{
-		notify("You have no " + (o ? o->name.str() : id) + ".");
+		notify(uiShownf("You have no %s.", { o ? o->name.str() : id }));
 		return;
 	}
 	if ((o->recType == REC_ALCH || o->recType == REC_INGR) && !o->effects.empty())
@@ -88,8 +88,8 @@ void Session::useQuickKey(int k)
 	{
 		if (!w.inventory[idx].equipped && !equipItem(idx))
 			return;
-		notify(o->name + " equipped.");
+		notify(uiShownf("%s equipped.", { o->name.str() }));
 	}
 	else
-		notify(o->name + " can't be used from a quick key.");
+		notify(uiShownf("%s can\'t be used from a quick key.", { o->name.str() }));
 }

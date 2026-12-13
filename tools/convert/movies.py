@@ -2,7 +2,7 @@
 cavern, the logos. Bink is decoded with ffmpeg (the imageio-ffmpeg package brings one).
 
   data/movies/<name>.mwv   'MWV1', u32 frames, u32 fps x 100, u32 w, u32 h (the picture inside the texture),
-                           then per frame: u32 size, a .t3x (tex3ds, ETC1, 256 x 256 holding 256 x 192)
+                           then per frame: u32 size, a .t3x (tex3ds, ETC1, 512 x 256 holding 320 x 240)
   data/music/movie_<name>.snd   its sound, as the other music (DSP-ADPCM 'SND3', mono)
 game.json "movies": {"mw_intro": {"file": ..., "sound": ...}, ...}
 
@@ -28,8 +28,13 @@ MOVIES = ["mw_intro", "mw_end", "mw_cavern", "bethesda logo", "mw_logo", "mw_cre
 BLOODMOON_MOVIES = ["bm_werewolf1", "bm_werewolf2", "bm_ceremony1", "bm_ceremony2", "bm_bearhunt1", "bm_bearhunt2",
                     "bm_frostgiant1", "bm_frostgiant2", "bm_wereend", "bm_endgame"]
 FPS = 10
-SIZE = (256, 192)                  # 4:3, drawn at 320 x 240 on the top screen
+SIZE = (320, 240)                  # 4:3, the top screen's own size (no scaling when drawn)
 RATE = 22050
+
+
+def canvas_size():
+    """The .t3x page a frame is padded into: tex3ds wants power-of-two edges."""
+    return (1 << (SIZE[0] - 1).bit_length(), 1 << (SIZE[1] - 1).bit_length())
 
 
 def ffmpeg():
@@ -56,7 +61,7 @@ def convert(src, name):
     with tempfile.TemporaryDirectory() as tmp:
         for k in range(n):
             img = Image.frombytes("RGB", (w, h), raw[k * w * h * 3:(k + 1) * w * h * 3])
-            canvas = Image.new("RGB", (256, 256))
+            canvas = Image.new("RGB", canvas_size())
             canvas.paste(img, (0, 0))
             png, t3x = Path(tmp) / "f.png", Path(tmp) / "f.t3x"
             canvas.save(png)

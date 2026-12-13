@@ -12,7 +12,7 @@ void Session::drawClassMethod()
 {
 	header(w.game.gmstLabel("sclass", "Class"));
 	uiPanel(4, 28, 312, 60);
-	uiTextBox(scroll, 6, 34, 308, 50, "Socucius Ergalla needs to record your class. How would you like to do this?", 0.5f, false);
+	uiTextBox(scroll, 6, 34, 308, 50, uiShownf("Socucius Ergalla needs to record your class. How would you like to do this?", {}), 0.5f, false);
 	const UiInput& in = uiIn();
 	if (in.down & KEY_DOWN) focus = (focus + 1) % 3;
 	if (in.down & KEY_UP) focus = (focus + 2) % 3;
@@ -36,10 +36,11 @@ void Session::drawClassMethod()
 
 static std::string classText(World& w, const ClassDef& c)
 {
-	std::string t = w.game.gmstLabel("sspecialization", "Specialization") + ": " + specName(w, c.specialization) + "\nFavored: " +
-		attrName(w, c.attributes[0]) + ", " + attrName(w, c.attributes[1]) + "\n\nMajor skills:\n";
+	std::string t = w.game.gmstLabel("sspecialization", "Specialization") + ": " + specName(w, c.specialization) + "\n"
+		+ uiShownf("Favored: %s", { attrName(w, c.attributes[0]) + ", " + attrName(w, c.attributes[1]) })
+		+ "\n\n" + uiShownf("Major skills:", {}) + "\n";
 	for (int i = 0; i < 5; i++) t += "  " + skillName(w, c.major[i]) + "\n";
-	t += "Minor skills:\n";
+	t += uiShownf("Minor skills:", {}) + "\n";
 	for (int i = 0; i < 5; i++) t += "  " + skillName(w, c.minor[i]) + "\n";
 	return t + "\n" + c.desc;
 }
@@ -58,7 +59,7 @@ static void classModal(Session& s, const ClassDef& c, const std::string& title =
 
 void Session::drawClassList()
 {
-	header("Choose your class");
+	header(uiShownf("Choose your class", {}));
 	std::vector<const ClassDef*> classes;
 	std::vector<std::string> rows;
 	for (auto& c : w.game.classes)
@@ -122,7 +123,7 @@ void Session::drawClassQuiz()
 		return;
 	}
 	const QuizQuestion& q = w.game.quiz[quizIndex];
-	header("Question " + std::to_string(quizIndex + 1) + " of " + std::to_string(w.game.quiz.size()));
+	header(uiShownf("Question %s of %s", { std::to_string(quizIndex + 1), std::to_string(w.game.quiz.size()) }));
 	// The question and its three answers; most are taller than the screen, so the page scrolls (drag it, or the
 	// circle pad), and the D-pad's choice is scrolled into view
 	const float top = 22.0f, bottom = 240.0f;
@@ -189,15 +190,15 @@ void Session::drawClassResult()
 	for (auto& k : w.game.classes)
 		if (lower(k.id) == lower(pickedClass))
 			c = &k;
-	header("Your class");
+	header(uiShownf("Your class", {}));
 	if (!c)
 	{
 		openScreen(SCR_CLASS_LIST);
 		return;
 	}
-	classModal(*this, *c, "Your personality and past reflect a:");
+	classModal(*this, *c, uiShownf("Your personality and past reflect a:", {}));
 	uiPanel(4, 24, 312, 178);
-	uiTextBox(scroll, 6, 26, 308, 174, "Based on your answers, you are a " + c->name + ".\n\n" + classText(w, *c), 0.45f, false);
+	uiTextBox(scroll, 6, 26, 308, 174, uiShownf("Based on your answers, you are a %s.", { c->name }) + "\n\n" + classText(w, *c), 0.45f, false);
 	int b = buttonRow({ w.game.gmst("sback", "Back"), w.game.gmst("sok", "OK") }, focus);
 	if (b == 1)
 	{
@@ -259,7 +260,7 @@ void Session::drawClassCreate()
 	}
 	ClassDef& c = classDraft;
 	const UiInput& in = uiIn();
-	header("Create your class");
+	header(uiShownf("Create your class", {}));
 
 	// ---- a field's choices, over the form: tap one (or move to it with the D-pad), then OK or A; B or Cancel leaves
 	// the field as it was. The skills are taller than their area and scroll: drag, the circle pad, or the D-pad's

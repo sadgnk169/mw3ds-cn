@@ -9,6 +9,7 @@ Writes into out/data/ui/:
 and returns the game.json "ui" entry: {"icons", "atlas", "font", "colors"}.
 """
 import io
+import os
 import re
 import struct
 
@@ -256,6 +257,119 @@ def build_font(arch):
             "glyphs": {str(k): v for k, v in glyphs.items()}}
 
 
+# A second page for the letters the game's own font lacks: MW3DS_CJK_FONT names a TrueType font and the page is
+# built from the characters the load order's text really uses (a Chinese release needs some 3,700 of them).
+# MW3DS_CJK_PITCH widens a cell (a font whose glyphs overhang the em box, like LXGW WenKai, needs 17); a pitch of 16
+# fits 64 x 64 cells on a 1024 x 1024 page, a wider one needs a 2048-wide page (tex3ds wants power-of-two sides).
+# MW3DS_CJK_AA=1 keeps the grey of an antialiased glyph instead of thresholding it to a solid bit.
+CJK_CELL = 16
+CJK_PITCH = int(os.environ.get("MW3DS_CJK_PITCH") or CJK_CELL)
+CJK_W, CJK_H = (1024, 1024) if CJK_PITCH >= CJK_CELL and 1024 % CJK_PITCH == 0 else (2048, 1024)
+CJK_COLS, CJK_ROWS = CJK_W // CJK_PITCH, CJK_H // CJK_PITCH
+CJK_AA = os.environ.get("MW3DS_CJK_AA", "").strip().lower() in ("1", "on", "yes", "true")
+CJK_TEXT_TAGS = ("NAME", "TEXT", "STRV", "DESC", "SCTX", "FNAM", "BNAM", "NNAM", "CNAM", "RNAM")
+
+
+def cjk_charset(limit):
+    """{the characters of the load order's text outside ASCII}: how often each is used."""
+    from collections import Counter
+
+    import mwfiles
+
+    counts = Counter()
+    for path in mwfiles.load_order():
+        for r in mwfiles.read_records(path):
+            for tag, data in r.subs:
+                if tag in CJK_TEXT_TAGS:
+                    counts.update(ch for ch in mwfiles.text(data, r.codec) if ord(ch) >= 0x80)
+        # the release's own translation files carry cell names and topic forms the records do not
+        for ext in ("cel", "top", "mrk"):
+            p = mwfiles.game_path(mwfiles.DATA_FILES, f"{path.stem}.{ext}")
+            if p.is_file():
+                counts.update(ch for ch in p.read_bytes().decode(mwfiles.PLUGIN_CODEC, errors="replace")
+                              if ord(ch) >= 0x80)
+    # the interface's own words (MW3DS_strings.txt) and the class quiz's (MW3DS_quiz.txt) the engine draws in place
+    # of its own: no record holds them
+    for name in ("MW3DS_strings.txt", "MW3DS_quiz.txt", "MW3DS_levelup.txt"):
+        words = mwfiles.game_path(mwfiles.DATA_FILES, name)
+        if words.is_file():
+            counts.update(ch for ch in words.read_text(encoding="utf-8-sig") if ord(ch) >= 0x80)
+    # punctuation the game font has no room for (the middle dot a translated name is built with: 赛达·尼恩)
+    for ch in "·—…□　～“”‘’、。，！？；：（）《》「」【】":
+        counts[ch] += 1
+    return counts
+
+
+def build_cjk_font(font_path, scale_line=16):
+    """A page of CJK glyphs in the shape of uiassets' font entry; None when the font cannot be read."""
+    from PIL import ImageDraw, ImageFont
+
+    counts = cjk_charset(CJK_COLS * CJK_ROWS)
+    if not counts:
+        return None
+    keep = [ch for ch, _ in counts.most_common(CJK_COLS * CJK_ROWS)]
+    dropped = len(counts) - len(keep)
+    try:
+        font = ImageFont.truetype(font_path, CJK_CELL)
+    except OSError as e:
+        print(f"ui: CJK font {font_path} not readable ({e})")
+        return None
+    page = np.zeros((CJK_H, CJK_W), dtype=np.uint8)
+
+    def inked(ch):
+        cell = Image.new("L", (CJK_CELL * 2, CJK_CELL * 2), 0)
+        ImageDraw.Draw(cell).text((CJK_CELL // 2, 0), ch, fill=255, font=font)
+        a = np.array(cell)
+        m = a > 96
+        if not m.any():
+            return a, None
+        ys, xs = np.where(m)
+        return a, (int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max()))
+
+    cells = [(ch, *inked(ch)) for ch in keep]
+    # A font draws its ink 14 px tall inside the game's 16 px line (simsun's fills all 16) and sits it on the line's
+    # bottom edge, which reads as text hanging under the frame: LXGW WenKai left 2 px above and none below. Centring
+    # the ideographs' ink band in the line (their ink is what a line of Chinese is made of) evens the gaps out;
+    # simsun needs nothing, its band is the line.
+    def median(values):
+        ordered = sorted(values)
+        return ordered[len(ordered) // 2]
+
+    ideo = [b for ch, _, b in cells if b and 0x3400 <= ord(ch) <= 0x9FFF]
+    dy = 0
+    if ideo:
+        band = median([b[1] for b in ideo]) - median([b[0] for b in ideo]) + 1
+        dy = max(0, (CJK_PITCH - band) // 2)
+
+    glyphs, blank, clipped = {}, 0, 0
+    for i, (ch, a, b) in enumerate(cells):
+        col, row = i % CJK_COLS, i // CJK_COLS
+        x, y = col * CJK_PITCH, row * CJK_PITCH
+        if b is None:
+            glyphs[ord(ch)] = [x, y, 0, 0, float(CJK_PITCH), 0.0, 0.0]
+            blank += 1
+            continue
+        y0, y1, x0, x1 = b
+        top = max(0, y0 - dy)
+        box = a[y0:y1 + 1, x0:x1 + 1] if CJK_AA else (a[y0:y1 + 1, x0:x1 + 1] > 96).astype(np.uint8) * 255
+        room = CJK_PITCH - top
+        if box.shape[0] > room or box.shape[1] > CJK_PITCH:
+            clipped += 1
+            box = box[:max(1, room), :CJK_PITCH]
+        page[y:y + box.shape[0], x:x + box.shape[1]] = box
+        glyphs[ord(ch)] = [x, y, int(box.shape[1]), int(box.shape[0]), float(CJK_PITCH),
+                           float(x0 - CJK_CELL // 2), float(top)]
+    UI_DIR.mkdir(parents=True, exist_ok=True)
+    white = Image.new("L", (CJK_W, CJK_H), 255)
+    rgba = Image.merge("RGBA", (white, white, white, Image.fromarray(page, "L")))
+    encode_image(rgba, OUT / "ui/font_cjk.t3x", "la8")
+    print(f"ui: CJK font {CJK_W}x{CJK_H}, pitch {CJK_PITCH}{' antialiased' if CJK_AA else ''}, "
+          f"glyphs raised {dy}px, {len(glyphs)} glyphs ({blank} blank, {clipped} clipped), "
+          f"{dropped} characters left out (over {CJK_COLS * CJK_ROWS})")
+    return {"file": "ui/font_cjk.t3x", "width": CJK_W, "height": CJK_H,
+            "glyphs": {str(k): v for k, v in glyphs.items()}}
+
+
 def colors(font_color_section):
     kv = dict(COLOR_DEFAULTS, **{k.lower(): v for k, v in font_color_section.items()})
     out = {}
@@ -275,8 +389,13 @@ def build_ui(arch, font_color_section, objects, extra=()):
     font = build_font(arch)
     if font:
         ui["font"] = font
+    cjk_font = os.environ.get("MW3DS_CJK_FONT")
+    cjk = build_cjk_font(cjk_font) if cjk_font else None
+    if cjk:
+        ui["cjk"] = cjk
     report = (f"ui: {count} item icons in {len(icons['pages'])} pages"
               f"{f' ({len(missing)} missing, e.g. {missing[0]})' if missing else ''}, "
               f"{len(atlas['pieces']) if atlas else 0} window pieces, "
-              f"font {'Magic Cards, %d glyphs' % len(font['glyphs']) if font else 'not found (system font)'}")
+              f"font {'Magic Cards, %d glyphs' % len(font['glyphs']) if font else 'not found (system font)'}"
+              f"{', CJK %d glyphs' % len(cjk['glyphs']) if cjk else ''}")
     return ui, report

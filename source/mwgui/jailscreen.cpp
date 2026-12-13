@@ -11,8 +11,8 @@ void Session::drawArrest()
 	header("Guard");
 	int gold = w.itemCount("gold_001");
 	uiPanel(4, 24, 312, 120);
-	uiTextBox(scroll, 10, 30, 300, 110, "Stop right there, criminal scum! You violated the law. Pay the court a fine of "
-		+ std::to_string(w.bounty) + " gold or serve your sentence.", 0.5f, false);
+	uiTextBox(scroll, 10, 30, 300, 110, uiShownf("Stop right there, criminal scum! You violated the law. Pay the court a fine of %s gold or serve your sentence.",
+		{ std::to_string(w.bounty) }), 0.5f, false);
 	std::vector<std::string> labels;
 	if (gold >= w.bounty)
 		labels.push_back("Pay " + std::to_string(w.bounty) + "g");

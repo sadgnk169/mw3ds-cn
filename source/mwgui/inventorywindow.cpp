@@ -13,7 +13,7 @@ const char* kQuickHint = "Hold Y + D-pad: set quick key";
 void Session::drawInventory()
 {
 	int gold = w.itemCount("gold_001");
-	header(w.game.gmst("sinventory", "Inventory"), "Gold " + std::to_string(gold));
+	header(w.game.gmst("sinventory", "Inventory"), uiShownf("Gold %s", { std::to_string(gold) }));
 	// Filter tabs (L / R), and the load against what the player can carry
 	const UiInput& in = uiIn();
 	int tab = invTab;

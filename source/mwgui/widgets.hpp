@@ -33,6 +33,19 @@ float uiStickScroll();
 void uiInit();
 // Morrowind's font, window frames and item icons from the converted data (see mwgui/uitheme.hpp)
 void uiLoadTheme(const char* dataDir, const UiThemeDef& def);
+// The interface's words as the game data translates them (GameData::uiTexts): drawn and measured in place of the
+// English the code passes, table for the rest of the run (nullptr: English)
+void uiSetStrings(const std::unordered_map<std::string, std::string>* table);
+// The word list read beside the startup theme, before any session's game data: what the title screen shows
+const std::unordered_map<std::string, std::string>* uiStartupStrings();
+void uiSetStartupStrings(std::unordered_map<std::string, std::string> table);
+// The cell names of the same file ("translation"."cel"): the title screen's save list shows a place before the game loads
+void uiSetStartupCells(std::unordered_map<std::string, std::string> table);
+std::string uiStartupCellLabel(const std::string& cell);
+
+// A message the code builds around a name ("You have no %s."): the word list may hold the whole sentence with %s in
+// it, so the parts a translator needs to move around stay translatable
+std::string uiShownf(const std::string& english, const std::vector<std::string>& args);
 void uiCheckTheme();          // monitor: the font's and frames' textures still hold what was loaded
 bool uiThemeIntact();         // ... and the same as a test check
 void uiFreeTheme();
@@ -59,6 +72,11 @@ int uiMisses();                           // pictures and icons not drawn so far
 // Text (system font). scale 0.5 ~ 15 px lines.
 float uiLineHeight(float scale);
 float uiTextWidth(const std::string& s, float scale);
+
+// Where a line of mixed text may break: a Chinese character is a break on its own, punctuation has rules
+bool uiBreakable(u32 cp);       // Chinese, Japanese or Korean: a line may break either side of it
+bool uiNoLineStart(u32 cp);     // may not begin a line (a closing bracket, a full stop)
+bool uiNoLineEnd(u32 cp);       // may not end one (an opening bracket)
 // The game font's own glyph for a character (not the '?' a missing one is drawn as): where it is in the font's picture
 // and its advance (and its size, 0 x 0 for a slot that draws nothing); false when the font has none
 bool uiFontGlyph(unsigned cp, int& x, int& y, float& advance, int* w = nullptr, int* h = nullptr);
@@ -94,7 +112,8 @@ void uiGlassBox(float x, float y, float w, float h, int look);
 void uiBar(float x, float y, float w, float h, float frac, u32 color);
 
 // Widgets: return true when activated (tap, or A while `focused`)
-bool uiButton(float x, float y, float w, float h, const std::string& label, bool focused = false, bool enabled = true);
+bool uiButton(float x, float y, float w, float h, const std::string& label, bool focused = false, bool enabled = true,
+	float labelScale = 0.5f);
 bool uiHit(float x, float y, float w, float h);          // tapped inside this rectangle
 
 // Scrollable list of rows. Returns the tapped row, or -1. `selected` is highlighted and

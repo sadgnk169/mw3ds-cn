@@ -307,7 +307,7 @@ void Session::catchDiseases(int carrier)
 			float hp = s.health, mp = s.magicka, fp = s.fatigue;
 			w.recomputeStats();
 			w.keepBars(hp, mp, fp);
-			notify("You have contracted " + sp->second.name + ".");
+			notify(uiShownf("You have contracted %s.", { sp->second.name }));
 			logf("disease: caught %s from %s", d.c_str(), r.id.c_str());
 		}
 	}

@@ -45,6 +45,28 @@ static int questLine(const std::string& quest)
 	return kQuestLineCount - 1;
 }
 
+// The Chinese patch ends some journal entries with the topics they open, in braces ("{戒指}"): a hint for the game, not
+// words for the page (dialogue replies get the same treatment, see dialoguemanagerimp's braceTopics)
+static std::string withoutBraces(const std::string& text)
+{
+	std::string out;
+	for (size_t i = 0; i < text.size(); i++)
+	{
+		if (text[i] != '{')
+		{
+			out += text[i];
+			continue;
+		}
+		size_t end = text.find('}', i + 1);
+		if (end == std::string::npos)
+			return out;
+		i = end;
+		while (!out.empty() && out.back() == ' ')
+			out.pop_back();
+	}
+	return out;
+}
+
 void Session::drawJournal()
 {
 	header(w.game.gmst("sjournal", "Journal"));
@@ -52,13 +74,14 @@ void Session::drawJournal()
 	const UiInput& in = uiIn();
 	int tab = journalTab;
 	if ((in.down & (KEY_L | KEY_R)) && !journalPicking) tab = 1 - tab;
-	if (uiButton(4, 24, 100, 18, "Entries", tab == 0) && !journalPicking) tab = 0;
-	if (uiButton(108, 24, 100, 18, w.game.gmst("stopics", "Topics"), tab == 1) && !journalPicking) tab = 1;
+	// (the tab labels are two characters in Chinese: drawn a size smaller they sit inside the 18-pixel frame)
+	if (uiButton(4, 24, 100, 18, "Entries", tab == 0, true, 0.42f) && !journalPicking) tab = 0;
+	if (uiButton(108, 24, 100, 18, w.game.gmst("stopics", "Topics"), tab == 1, true, 0.42f) && !journalPicking) tab = 1;
 	// Search (tap: the system keyboard): the topics whose name holds the text, the entries that do
 	// (A belongs to the text's links and the topic index, so neither the tabs nor Search answer it)
 	bool searching = !journalSearch.empty();
-	if (uiButton(212, 24, searching ? 82 : 104, 18, searching ? journalSearch : "Search", searching) && !(in.down & KEY_A)
-		&& !journalPicking)
+	if (uiButton(212, 24, searching ? 82 : 104, 18, searching ? journalSearch : "Search", searching, true, 0.42f)
+		&& !(in.down & KEY_A) && !journalPicking)
 	{
 		playSound(-1, "Menu Click");
 		wantText = TEXT_SEARCH;
@@ -114,9 +137,10 @@ void Session::drawJournal()
 	};
 	auto entryText = [&](const JournalLine& l) {
 		auto j = w.game.journals.find(l.quest);
-		// the quest's name (its "quest name" INFO); Morrowind.esm has none, and the id is no title
-		std::string title = j != w.game.journals.end() ? j->second.title : "";
-		return (title.empty() ? "" : title + "\n") + dialogueSubstitute(w, l.text, -1);
+		// the quest's name (its "quest name" INFO); Morrowind.esm has none, and the id is no title. The Chinese patch
+		// leaves these in English, so they go through the word list like the interface's own words
+		std::string title = j != w.game.journals.end() ? uiShownf(j->second.title, {}) : "";
+		return (title.empty() ? "" : title + "\n") + withoutBraces(dialogueSubstitute(w, l.text, -1));
 	};
 	int pages = 1;
 	if (journalTab == 0)
@@ -196,7 +220,10 @@ void Session::drawJournal()
 		for (int c = 0; c <= kQuestLineCount; c++)
 			if (c == 0 || journalCatCount[c] > 0)
 			{
-				rows.push_back(std::string(c == 0 ? "All Quests" : kQuestLines[c - 1].name) + "  (" + std::to_string(journalCatCount[c]) + ")");
+				// the name through the word list, the count kept beside it: the whole row is drawn once, so a row
+				// built as one string would never match a translation
+				rows.push_back(uiShownf("%s  (%s)", { uiShownf(c == 0 ? "All Quests" : kQuestLines[c - 1].name, {}),
+					std::to_string(journalCatCount[c]) }));
 				cats.push_back(c);
 			}
 		uiRect(4, 44, 312, 160, C2D_Color32(0, 0, 0, 255));      // (the page under it hidden)

@@ -1,4 +1,4 @@
-﻿"""Converts the level: Seyda Neen and Balmora with every interior, and all the land between
+"""Converts the level: Seyda Neen and Balmora with every interior, and all the land between
 them. The game starts with character creation in the Census and Excise Office.
 
 The exterior is written one grid cell (8192 units) at a time, cells/ext_<x>_<y>.*; the 3DS keeps
@@ -42,7 +42,8 @@ from distant import build_distant
 from creature import resolve_leveled
 from firstperson import FirstPerson
 from particles import build_pieces
-from mwfiles import CODEC, DATA_FILES, Archives, bloodmoon, cell_refs, game_path, load_db, load_order, read_game, safe_name, text
+from mwfiles import (BLOODMOON, CODEC, DATA_FILES, MASTER, PLUGIN_CODEC, TRIBUNAL, Archives, bloodmoon, cell_refs,
+                     game_path, load_db, load_order, read_game, read_records, safe_name, text, tribunal)
 from npcstats import EQ_LEFT, npc_stats, worn_items
 from npclooks import looks_entry
 from terrain import CELL_SIZE
@@ -249,12 +250,43 @@ def translation_files():
             if not path.is_file():
                 continue
             table, added = out.setdefault(ext, {}), 0
-            for line in path.read_bytes().decode(CODEC, errors="replace").split("\n"):
+            # (a translation's own files: the release's code page, not necessarily the game file's)
+            for line in path.read_bytes().decode(PLUGIN_CODEC, errors="replace").split("\n"):
                 key, tab, value = line.rstrip("\r").partition("\t")
                 if tab and key and value and key not in table:
                     table[key] = value
                     added += 1
             print(f"translation: {path.name}, {added} entries")
+    return out
+
+
+def ui_strings():
+    """The interface's own words as a translation gives them, from Data Files\\MW3DS_strings.txt: "English<TAB>shown",
+    one a line (# starts a comment). The engine draws these instead of the English baked into it."""
+    path = game_path(DATA_FILES, "MW3DS_strings.txt")
+    out = {}
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if not line or line.lstrip().startswith("#") or "\t" not in line:
+                continue
+            key, value = line.split("\t", 1)
+            if key and value:
+                out[key] = value
+    return out
+
+
+def levelup_texts(ini):
+    """The level-up screen's words: Morrowind.ini's [Level Up], with Data Files\\MW3DS_levelup.txt laid over it
+    ("Level2<TAB>shown", one a line, # starts a comment) so a translation can own them without touching the ini."""
+    out = ini_section(ini, "Level Up")
+    path = game_path(DATA_FILES, "MW3DS_levelup.txt")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if not line or line.lstrip().startswith("#") or "\t" not in line:
+                continue
+            key, value = line.split("\t", 1)
+            if key.strip() and value.strip():
+                out[key.strip()] = value.strip()
     return out
 
 
@@ -274,14 +306,24 @@ def ini_float(kv, key, default):
 
 
 def class_quiz(ini):
-    """The class questions live in Morrowind.ini ([Question 1] .. [Question 10])."""
+    """The class questions live in Morrowind.ini ([Question 1] .. [Question 10]); a translated release overrides
+    its lines from Data Files\\MW3DS_quiz.txt ("Question 3/AnswerTwo<TAB>..."), the ini itself being the game's."""
+    over = {}
+    path = game_path(DATA_FILES, "MW3DS_quiz.txt")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            if not line or line.lstrip().startswith("#") or "\t" not in line:
+                continue
+            key, value = line.split("\t", 1)
+            over[key.strip()] = value
     quiz = []
     for n in range(1, 11):
         kv = ini_section(ini, f"Question {n}")
         if not kv:
             continue
-        quiz.append({"question": kv.get("Question", ""),
-                     "answers": [kv.get(k, "") for k in ("AnswerOne", "AnswerTwo", "AnswerThree")],
+        asked = lambda key: over.get(f"Question {n}/{key}", kv.get(key, ""))
+        quiz.append({"question": asked("Question"),
+                     "answers": [asked(k) for k in ("AnswerOne", "AnswerTwo", "AnswerThree")],
                      "sound": kv.get("Sound", "")})
     return quiz
 
@@ -315,9 +357,37 @@ def spawn_ids(db):
     return out
 
 
+def door_destination_names(rec):
+    """The interior cells a CELL's doors name (a door reference's DNAM; an outdoor destination carries none)."""
+    out, refs = set(), False
+    for tag, d in rec.subs:
+        if tag == "FRMR":
+            refs = True
+        elif tag == "DNAM" and refs:
+            name = text(d, rec.codec)
+            if name:
+                out.add(name)
+    return out
+
+
 def town_cells(db, town):
     """Exterior grid cells named `town`."""
     return [xy for xy, rec in db["CELL"].items() if isinstance(xy, tuple) and (rec.id or "").lower() == town.lower()]
+
+
+def addon_interiors(name):
+    """An add-on's own interior cells (a CELL's first NAME: later ones name the references inside it)."""
+    out = []
+    for r in read_records(game_path(DATA_FILES, name), {"CELL"}):
+        cell, refs = None, False
+        for tag, d in r.subs:
+            if tag == "FRMR":
+                refs = True
+            elif tag == "NAME" and not refs and cell is None:
+                cell = text(d, r.codec)
+        if cell:
+            out.append(cell)
+    return out
 
 
 # Shared models (convert_cell.share_models) in the 3 x 3 spots whose placed models hold more vertices than this: above
@@ -585,6 +655,30 @@ def main():
         if chargen:
             interiors += sorted(n for n in db["CELL"] if isinstance(n, str)
                                 and any(n.lower().startswith(q.lower()) for q in QUEST_INTERIORS))
+        # (an add-on's city is its own .esm's cells, and no town above names them: Tribunal's Mournhold)
+        for on, esm in ((tribunal(), TRIBUNAL), (bloodmoon(), BLOODMOON)):
+            if on:
+                base = set(addon_interiors(MASTER))
+                interiors += [n for n in addon_interiors(esm)
+                              if isinstance(n, str) and n in db["CELL"] and n not in base and n not in interiors]
+        # A door the level converts has to lead somewhere: interiors the chosen cells' doors name come too (walking
+        # into a door whose cell was left out is a black screen). Four rounds close it; the whole island is --world.
+        seen = set(interiors)
+        frontier = [n for n in interiors if n not in (START_CELL, OFFICE_CELL)]
+        frontier += [k for k in db["CELL"] if isinstance(k, tuple) and x0 - 1 <= k[0] <= x1 + 1 and y0 - 1 <= k[1] <= y1 + 1]
+        for _ in range(4):
+            add = set()
+            for key in frontier:
+                rec = db["CELL"].get(key)
+                for name in door_destination_names(rec) if rec is not None else ():
+                    if name in db["CELL"] and isinstance(name, str) and name not in seen:
+                        add.add(name)
+            if not add:
+                break
+            interiors += sorted(add)
+            seen |= add
+            frontier = sorted(add)
+            print(f"  doors: {len(seen)} cells now (added {len(add)} the level's doors name)", flush=True)
 
     # Where a game without character creation starts: in front of a door in the first town
     spawn = None if chargen else street_spawn(db, towns[0], (x0, y0, x1, y1))
@@ -888,7 +982,13 @@ def main():
                     looks += sum(1 for e in entry if e.get("lib"))
     print(f"  NPC looks by level: {sum(1 for a in game['actors'] if a.get('looks'))} NPCs, {looks} libraries", flush=True)
     game["town_spawns"] = {}
-    for t in towns:
+    town_list = list(towns)
+    if args.world:
+        # Every town the island has, not only the ones --towns named: a level with all of it needs a spawn spot for
+        # each (a town without one drops the player from 2000 units at the cell's middle -- a roof, a fountain)
+        named = {(rec.id or "").strip() for xy, rec in db["CELL"].items() if isinstance(xy, tuple)}
+        town_list += [t for t in sorted(named) if t and t.lower() not in {x.lower() for x in town_list}]
+    for t in town_list:
         tc = town_cells(db, t)
         if tc:
             rect = (min(x for x, _ in tc), min(y for _, y in tc), max(x for x, _ in tc), max(y for _, y in tc))
@@ -910,10 +1010,14 @@ def main():
     build_pieces(db, arch, textures, fp, game["firstperson"])
     print(f"first person: {len(game['firstperson']['items'])} items, {fp.write() // 1024} KB")
     game["quiz"] = class_quiz(ini)
-    game["levelup"] = ini_section(ini, "Level Up")      # Level2 .. Level20, Default: the level-up texts
+    game["levelup"] = levelup_texts(ini)      # Level2 .. Level20, Default: the level-up texts
     tr = translation_files()
     if tr:
         game["translation"] = tr
+    words = ui_strings()
+    if words:
+        game["strings"] = words
+        print(f"interface words: {len(words)}")
     # Every named place outdoors gets a label; the 3DS shows those visited or revealed (ShowMap)
     places = sorted({rec.id for xy, rec in db["CELL"].items() if isinstance(xy, tuple) and rec.id})
     game["map"] = build_map(db, arch, terrain, town_labels(db, places))

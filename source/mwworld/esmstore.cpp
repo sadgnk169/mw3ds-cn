@@ -136,6 +136,12 @@ static std::string lookupOr(const std::unordered_map<std::string, std::string>& 
 }
 
 std::string GameData::cellLabel(const std::string& cell) const { return lookupOr(cellNames, cell); }
+
+std::string GameData::uiText(const std::string& english) const
+{
+	auto it = uiTexts.find(english);
+	return it != uiTexts.end() ? it->second : english;
+}
 std::string GameData::topicStandardForm(const std::string& phrase) const { return lookupOr(phraseForms, phrase); }
 std::string GameData::topicKeyword(const std::string& topic) const { return lookupOr(topicKeywords, topic); }
 
@@ -436,6 +442,17 @@ static void parseUiTheme(const cJSON* ui, UiThemeDef& t)
 		{
 			auto v = [&](int k) { const cJSON* e = cJSON_GetArrayItem(gl, k); return e ? (float)e->valuedouble : 0.0f; };
 			t.glyphs[(u32)strtoul(gl->string, nullptr, 10)] = { (u16)v(0), (u16)v(1), (u16)v(2), (u16)v(3), v(4), v(5), v(6) };
+		}
+	}
+	if (const cJSON* f = cJSON_GetObjectItem(ui, "cjk"))
+	{
+		t.cjkFile = str(f, "file");
+		t.cjkW = num(f, "width"); t.cjkH = num(f, "height");
+		const cJSON* gl;
+		cJSON_ArrayForEach(gl, cJSON_GetObjectItem(f, "glyphs"))
+		{
+			auto v = [&](int k) { const cJSON* e = cJSON_GetArrayItem(gl, k); return e ? (float)e->valuedouble : 0.0f; };
+			t.cjkGlyphs[(u32)strtoul(gl->string, nullptr, 10)] = { (u16)v(0), (u16)v(1), (u16)v(2), (u16)v(3), v(4), v(5), v(6), 1 };
 		}
 	}
 	const cJSON* c;
@@ -1264,6 +1281,13 @@ bool gameLoad(GameData& g, const char* path)
 				if (cJSON_IsString(lu))
 					(*f.second)[lu->string] = lu->valuestring;
 	}
+	if (const cJSON* st = cJSON_GetObjectItem(root, "strings"))
+	{
+		const cJSON* kv;
+		cJSON_ArrayForEach(kv, st)
+			if (cJSON_IsString(kv))
+				g.uiTexts[kv->string] = kv->valuestring;
+	}
 	cJSON_ArrayForEach(it, arr(root, "quiz"))
 	{
 		QuizQuestion q;
@@ -1363,6 +1387,8 @@ u32 GameData::enchantGlow(const std::string& itemId) const
 
 // Only the "ui" section, for the logos and the title screen before the game loads: they wrote in the 3DS's system font
 // until then, and the menus after them in Morrowind's
+
+
 bool gameLoadUiTheme(const char* path, UiThemeDef& t)
 {
 	s_dataDir = path;
@@ -1385,4 +1411,57 @@ bool gameLoadUiTheme(const char* path, UiThemeDef& t)
 	sectionDone();
 	cJSON_Delete(root);
 	return ok;
+}
+
+// game.json's "strings" alone: the startup theme is read before any session, and the title screen wants its words
+bool gameLoadUiStrings(const char* path, std::unordered_map<std::string, std::string>& out)
+{
+	size_t size = 0;
+	char* text = readFile(path, &size);
+	if (!text)
+		return false;
+	cJSON* root = cJSON_Parse(text);
+	free(text);
+	if (!root)
+		return false;
+	bool any = false;
+	if (const cJSON* st = cJSON_GetObjectItem(root, "strings"))
+	{
+		const cJSON* kv;
+		cJSON_ArrayForEach(kv, st)
+			if (cJSON_IsString(kv))
+			{
+				out[kv->string] = kv->valuestring;
+				any = true;
+			}
+	}
+	cJSON_Delete(root);
+	return any;
+}
+
+// The cell names the title screen needs: a save's place is a cell id there, and the game's own data is not loaded yet
+bool gameLoadCellNames(const char* path, std::unordered_map<std::string, std::string>& out)
+{
+	size_t size = 0;
+	char* text = readFile(path, &size);
+	if (!text)
+		return false;
+	cJSON* root = cJSON_Parse(text);
+	free(text);
+	if (!root)
+		return false;
+	bool any = false;
+	if (const cJSON* tr = cJSON_GetObjectItem(root, "translation"))
+		if (const cJSON* cel = cJSON_GetObjectItem(tr, "cel"))
+		{
+			const cJSON* kv;
+			cJSON_ArrayForEach(kv, cel)
+				if (cJSON_IsString(kv))
+				{
+					out[kv->string] = kv->valuestring;
+					any = true;
+				}
+		}
+	cJSON_Delete(root);
+	return any;
 }

@@ -99,7 +99,7 @@ void writeSaveMeta(const char* savePath, const std::string& name, const std::str
 		s.level = level;
 		s.time = timeMs;
 		s.order = order;
-		s.detail = "Level " + std::to_string(level) + ", " + formatTime(timeMs);
+		s.detail = uiShownf("Level %s, %s", { std::to_string(level), formatTime(timeMs) });
 	}
 	char line[320];
 	snprintf(line, sizeof(line), "%s\t%s\t%d\t%llu\t%lu\n", name.c_str(), place.c_str(), level, timeMs, (unsigned long)order);
@@ -129,7 +129,7 @@ void writeSaveMeta(const char* savePath, const std::string& name, const std::str
 	a.place = place;
 	a.level = level;
 	a.time = timeMs;
-	a.detail = "Autosave, Level " + std::to_string(level) + ", " + formatTime(timeMs);
+	a.detail = uiShownf("Autosave, Level %s, %s", { std::to_string(level), formatTime(timeMs) });
 	s_saveCache.insert(s_saveCache.begin(), a);
 }
 
@@ -223,7 +223,7 @@ std::vector<SaveInfo> savesList(const char* dataDir)
 	if (readInfo(kAutosavePath, info))
 	{
 		info.autosave = true;
-		info.detail = "Autosave" + (info.detail.empty() ? "" : ", " + info.detail);
+		info.detail = uiShownf("Autosave", {}) + (info.detail.empty() ? "" : ", " + info.detail);
 		out.push_back(info);
 	}
 	std::map<std::string, std::string> index;
@@ -288,7 +288,7 @@ std::vector<SaveInfo> savesList(const char* dataDir)
 		if (readInfo(p, s, true))
 		{
 			s.bundled = true;
-			s.detail = "Starting point" + (s.detail.empty() ? "" : ", " + s.detail);
+			s.detail = uiShownf("Starting point", {}) + (s.detail.empty() ? "" : ", " + s.detail);
 			s.time = 0;
 			bundled.push_back(s);
 		}
@@ -350,7 +350,7 @@ void saveRow(const std::vector<SaveInfo>& saves, size_t i, std::string& left, st
 		left = "Starting point: " + left;
 	right.clear();
 	if (s.level > 0)
-		right = "Lv " + std::to_string(s.level);
+		right = uiShownf("Lv %s", { std::to_string(s.level) });
 	if (s.time && !s.bundled)
 	{
 		time_t t = (time_t)(s.time / 1000 - 2208988800ULL);
@@ -362,7 +362,8 @@ void saveRow(const std::vector<SaveInfo>& saves, size_t i, std::string& left, st
 	}
 }
 
-int uiSaveList(UiList& list, const std::vector<SaveInfo>& saves, float x, float y, float w, float h, bool keys)
+int uiSaveList(UiList& list, const std::vector<SaveInfo>& saves, float x, float y, float w, float h, bool keys,
+               const GameData* game)
 {
 	std::vector<std::string> rows, right;
 	for (size_t i = 0; i < saves.size(); i++)
@@ -370,6 +371,14 @@ int uiSaveList(UiList& list, const std::vector<SaveInfo>& saves, float x, float 
 		rows.emplace_back();
 		right.emplace_back();
 		saveRow(saves, i, rows.back(), right.back());
+		// a save keeps the cell's id: the name shown for it is the translation's (.cel), as everywhere else
+		if (!saves[i].place.empty())
+		{
+			const std::string& raw = saves[i].place;
+			size_t at = rows.back().find(raw);
+			if (at != std::string::npos)
+				rows.back().replace(at, raw.size(), game ? game->cellLabel(raw) : uiStartupCellLabel(raw));
+		}
 	}
 	return uiList(list, x, y, w, h, rows, 0.45f, keys, &right);
 }
@@ -394,17 +403,18 @@ std::vector<int> saveFiltered(const SaveFilter& f, const std::vector<SaveInfo>& 
 
 static std::string savesCount(int n)
 {
-	return std::to_string(n) + (n == 1 ? " save" : " saves");
+	return uiShownf(n == 1 ? "%s save" : "%s saves", { std::to_string(n) });
 }
 
-bool uiSaveFilter(SaveFilter& f, UiList& rows, const std::vector<SaveInfo>& saves, float y, float h, bool keys)
+bool uiSaveFilter(SaveFilter& f, UiList& rows, const std::vector<SaveInfo>& saves, float y, float h, bool keys,
+                  const GameData* game)
 {
 	std::vector<std::string> names = saveCharacters(saves);
 	if (!f.name.empty() && std::find(names.begin(), names.end(), f.name) == names.end())
 		f.name.clear();
 	if (!f.picking)
 	{
-		bool hit = uiButton(4, y, 312, h, "Character: " + (f.name.empty() ? std::string("All") : f.name));
+		bool hit = uiButton(4, y, 312, h, uiShownf("Character: %s", { f.name.empty() ? uiShownf("All", {}) : f.name }));
 		if (keys && (hit || (uiIn().down & KEY_Y)))
 		{
 			f.picking = true;
@@ -415,7 +425,7 @@ bool uiSaveFilter(SaveFilter& f, UiList& rows, const std::vector<SaveInfo>& save
 		return false;
 	}
 	// All first, then each character, the one saved last first; how many saves each has on the right
-	std::vector<std::string> labels = { "All characters" }, right = { savesCount((int)saves.size()) };
+	std::vector<std::string> labels = { uiShownf("All characters", {}) }, right = { savesCount((int)saves.size()) };
 	for (const std::string& n : names)
 	{
 		labels.push_back(n);
@@ -446,7 +456,7 @@ void Session::drawSaves()
 {
 	header("Saves");
 	// (the list of characters, while it is open, takes the screen)
-	if (uiSaveFilter(saveFilter, list, saveList, 24, 22, !deletingSave))
+	if (uiSaveFilter(saveFilter, list, saveList, 24, 22, !deletingSave, &w.game))
 		return;
 	std::vector<int> shownAt = saveFiltered(saveFilter, saveList);
 	std::vector<SaveInfo> shown;
@@ -454,7 +464,7 @@ void Session::drawSaves()
 		shown.push_back(saveList[i]);
 	if (!shown.empty() && list.selected >= (int)shown.size())
 		list.selected = (int)shown.size() - 1;
-	int pick = uiSaveList(list, shown, 4, 50, 312, 150, !deletingSave);
+	int pick = uiSaveList(list, shown, 4, 50, 312, 150, !deletingSave, &w.game);
 	if (saveList.empty())
 		uiTextCentered(160, 112, 0.5f, col::textDim, "No saves yet");
 	// Saving mid-chargen would lose the menus the scripts queued, so wait until they're done

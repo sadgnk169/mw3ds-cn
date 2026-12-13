@@ -204,8 +204,8 @@ void Session::drawOptions()
 		std::string autoShown = sensor == SENSOR_NONE ? "No light sensor" : onOff(gammaAutoOn());
 		if (gammaAutoOn() && sensor != SENSOR_NONE)
 		{
-			snprintf(text, sizeof(text), "On (light x%.2f)", gammaLift());
-			autoShown = text;
+			snprintf(text, sizeof(text), "%.2f", gammaLift());
+			autoShown = uiShownf("On (light x%s)", { text });
 		}
 		if (choice(104, "Auto gamma", autoShown, sensor != SENSOR_NONE))
 		{

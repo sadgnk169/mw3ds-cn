@@ -242,7 +242,7 @@ int Session::makeButtons(const std::string& buy)
 void Session::drawSpellmaking()
 {
 	int gold = w.itemCount("gold_001");
-	header(w.game.gmst("sspellmakingmenutitle", "Spellmaking"), "Gold " + std::to_string(gold));
+	header(w.game.gmst("sspellmakingmenutitle", "Spellmaking"), uiShownf("Gold %s", { std::to_string(gold) }));
 	std::vector<SpellEffect> known = knownEffects();
 	std::vector<std::string> rows;
 	std::vector<int> icons;
@@ -273,9 +273,10 @@ void Session::drawSpellmaking()
 	made.type = 0;
 	made.cost = (int)roundf(cost);
 	made.effects = makeEffects;
-	uiText(6, 191, 0.38f, col::textDim, "Cost " + std::to_string((int)roundf(cost)));
-	uiTextRight(132, 191, 0.38f, col::textDim, "Chance " + std::to_string(makeEffects.empty() ? 0 : std::max(0, castChance(made))) + "%");
-	int b = makeButtons("Buy (" + std::to_string(price) + ")");
+	uiText(6, 191, 0.38f, col::textDim, uiShownf("Cost %s", { std::to_string((int)roundf(cost)) }));
+	uiTextRight(132, 191, 0.38f, col::textDim,
+		uiShownf("Chance %s", { std::to_string(makeEffects.empty() ? 0 : std::max(0, castChance(made))) + "%" }));
+	int b = makeButtons(uiShownf("Buy (%s)", { std::to_string(price) }));
 	if (b == 0)
 	{
 		playSound(-1, "Menu Click");

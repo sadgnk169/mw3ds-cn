@@ -67,8 +67,9 @@ void MWClass::conditionTip(Session& s, const Object& o, const InventoryItem* it)
 {
 	if (o.health <= 0)
 		return;
-	char buf[96];
+	char cbuf[16], hbuf[16];
 	int cond = it && it->condition >= 0 ? it->condition : o.health;
-	snprintf(buf, sizeof(buf), "Condition: %d/%d", cond, o.health);
-	s.tip.emplace_back(buf, col::text);
+	snprintf(cbuf, sizeof(cbuf), "%d", cond);
+	snprintf(hbuf, sizeof(hbuf), "%d", o.health);
+	s.tip.emplace_back(uiShownf("Condition: %s/%s", { cbuf, hbuf }), col::text);
 }

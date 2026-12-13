@@ -36,9 +36,8 @@ void Session::cycleSpell(int dir)
 
 void Session::drawMagic()
 {
-	char buf[96];
-	snprintf(buf, sizeof(buf), "Magicka %d/%d", (int)w.stats.magicka, (int)w.stats.magickaMax);
-	header(w.game.gmst("smagic", "Magic"), buf);
+	header(w.game.gmst("smagic", "Magic"),
+		uiShownf("Magicka %s/%s", { std::to_string((int)w.stats.magicka), std::to_string((int)w.stats.magickaMax) }));
 	// Filter by school (L / R, or the school's icon): all, alteration, conjuration, destruction, illusion, mysticism, restoration
 	const UiInput& in = uiIn();
 	int tab = magicTab;
@@ -67,7 +66,8 @@ void Session::drawMagic()
 		if (!inSchool(sp))
 			continue;
 		std::string row = (id == w.stats.selectedSpell ? "* " : "") + sp.name;
-		row += sp.type == 5 ? "   (power)" : "   " + std::to_string(sp.cost) + " mp, " + std::to_string(castChance(sp)) + "%";
+		row += sp.type == 5 ? uiShownf("   (power)", {})
+			: uiShownf("   %s mp, %s", { std::to_string(sp.cost), std::to_string(castChance(sp)) + "%" });
 		ids.push_back(id);
 		rows.push_back(row);
 		icons.push_back(firstIcon(sp));
@@ -85,8 +85,8 @@ void Session::drawMagic()
 					continue;
 				ids.push_back(id);
 				std::string row = (id == w.stats.selectedSpell ? "* " : "") + o->name;
-				row += en->type == ENCH_ONCE ? "   (scroll)"
-					: "   " + std::to_string((int)w.chargeOf(it)) + "/" + std::to_string(en->charge) + " charge";
+				row += en->type == ENCH_ONCE ? uiShownf("   (scroll)", {})
+					: uiShownf("   %s/%s charge", { std::to_string((int)w.chargeOf(it)), std::to_string(en->charge) });
 				rows.push_back(row);
 				icons.push_back(firstIcon(*en));
 			}
@@ -170,7 +170,7 @@ void Session::drawMagic()
 	{
 		w.stats.selectedSpell = ids[sel];
 		const Object* io = ids[sel].compare(0, 5, "item:") == 0 ? w.game.object(ids[sel].substr(5)) : nullptr;
-		notify((io ? io->name.str() : w.game.spells[ids[sel]].name) + " is ready (" + castHint() + ").");
+		notify(uiShownf("%s is ready (%s).", { io ? io->name.str() : w.game.spells[ids[sel]].name, castHint() }));
 		closeScreen();
 	}
 	else if (b == 2 || (uiIn().down & KEY_B))

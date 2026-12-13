@@ -22,11 +22,17 @@ DATA_FILES = MORROWIND_DIR / "Data Files"
 # (meshes\..., textures\...). Nothing is copied into the Morrowind install.
 OVERLAYS = [Path(p) for p in os.environ.get("MW3DS_OVERLAY_DIRS", "").split(";") if p.strip()]
 
-ENCODINGS = {"win1252": "cp1252", "win1250": "cp1250", "win1251": "cp1251"}
+ENCODINGS = {"win1252": "cp1252", "win1250": "cp1250", "win1251": "cp1251", "gbk": "cp936", "gb18030": "gb18030"}
 ENCODING = (os.environ.get("MW3DS_ENCODING") or "win1252").strip().lower()
 if ENCODING not in ENCODINGS:
     raise SystemExit(f"MW3DS_ENCODING={ENCODING}: use one of {', '.join(ENCODINGS)}")
 CODEC = ENCODINGS[ENCODING]
+# A translated plugin can hold another code page than the game's own file: a Chinese patch is GBK while
+# Morrowind.esm stays the release's win1252
+PLUGIN_ENCODING = (os.environ.get("MW3DS_ENCODING_PLUGINS") or ENCODING).strip().lower()
+if PLUGIN_ENCODING not in ENCODINGS:
+    raise SystemExit(f"MW3DS_ENCODING_PLUGINS={PLUGIN_ENCODING}: use one of {', '.join(ENCODINGS)}")
+PLUGIN_CODEC = ENCODINGS[PLUGIN_ENCODING]
 
 MASTER = "Morrowind.esm"
 # The Tribunal add-on (MW3DS_TRIBUNAL=1, or a converter's --tribunal): Tribunal.esm loaded after Morrowind.esm and
@@ -61,14 +67,19 @@ def out_of_scope():
 PLUGINS = [p.strip() for p in os.environ.get("MW3DS_PLUGINS", "").split(";") if p.strip()]
 
 
-def text(d):
+def codec_for(path):
+    """A record file's code page: the game's own file follows MW3DS_ENCODING, a plugin MW3DS_ENCODING_PLUGINS."""
+    return CODEC if Path(path).name.lower() == MASTER.lower() else PLUGIN_CODEC
+
+
+def text(d, codec=None):
     """Game text (an ID, a name, dialogue, script source) from record bytes, up to the first NUL."""
-    return d.split(b"\0", 1)[0].decode(CODEC, errors="replace")
+    return d.split(b"\0", 1)[0].decode(codec or CODEC, errors="replace")
 
 
-def text_bytes(s):
+def text_bytes(s, codec=None):
     """Back to the bytes the record held (for hashes that must not change with the encoding setting)."""
-    return s.encode(CODEC, errors="replace")
+    return s.encode(codec or CODEC, errors="replace")
 
 
 def safe_name(s):
@@ -238,10 +249,10 @@ class Archives:
 
 
 class Record:
-    __slots__ = ("tag", "flags", "subs")
+    __slots__ = ("tag", "flags", "subs", "codec")
 
-    def __init__(self, tag, flags, subs):
-        self.tag, self.flags, self.subs = tag, flags, subs
+    def __init__(self, tag, flags, subs, codec=None):
+        self.tag, self.flags, self.subs, self.codec = tag, flags, subs, codec
 
     def get(self, tag):
         for t, d in self.subs:
@@ -251,7 +262,7 @@ class Record:
 
     def zstr(self, tag):
         d = self.get(tag)
-        return None if d is None else text(d)
+        return None if d is None else text(d, self.codec)
 
     @property
     def id(self):
@@ -260,6 +271,7 @@ class Record:
 
 def read_records(path, wanted=None):
     """Yields Records from an ESM/ESP. `wanted` limits parsing to those record tags."""
+    codec = codec_for(path)
     with open(path, "rb") as f:
         data = f.read()
     pos, end = 0, len(data)
@@ -276,7 +288,7 @@ def read_records(path, wanted=None):
             (ssize,) = struct.unpack_from("<I", data, p + 4)
             subs.append((stag, data[p + 8:p + 8 + ssize]))
             p += 8 + ssize
-        yield Record(tag, flags, subs)
+        yield Record(tag, flags, subs, codec)
 
 
 def masters(path):
@@ -488,7 +500,7 @@ def _merge():
                     recs[("DIAL", key)] = r
                 else:
                     # The topic keeps the first file's letter case; its type is the later file's
-                    dial[0] = Record("DIAL", r.flags, [("NAME", dial[0].get("NAME")), ("DATA", r.get("DATA"))])
+                    dial[0] = Record("DIAL", r.flags, [("NAME", dial[0].get("NAME")), ("DATA", r.get("DATA"))], r.codec)
                     recs[("DIAL", key)] = dial[0]
                 continue
             if t == "INFO":
@@ -500,10 +512,12 @@ def _merge():
                 key = _cell_key(header)
                 cell = cells.get(key)
                 if cell is None:
-                    cell = cells[key] = [{}, False, {}]
+                    cell = cells[key] = [{}, False, {}, None]
                     recs[("CELL", key)] = None
                 for tag, d in header:
                     cell[0][tag] = d
+                    if tag == "NAME":
+                        cell[3] = r.codec
                 cell[1] = deleted
                 for rkey, subs, rdel, target in refs:
                     if target is not None:
@@ -548,7 +562,7 @@ def _merge():
             out.append(dial[0])
             out.extend(dial[1].records())
         elif t == "CELL":
-            header, deleted, refs = cells[key[1]]
+            header, deleted, refs, codec = cells[key[1]]
             if deleted:
                 continue
             subs = list(header.items())
@@ -560,11 +574,11 @@ def _merge():
                 for target, rsubs, rdel in moved.values():
                     if not rdel and tuple(target) == key[1][1]:
                         subs.extend(rsubs)
-            out.append(Record("CELL", 0, subs))
+            out.append(Record("CELL", 0, subs, codec))
         elif t == "LTEX":
             lr = ltex_paths[key[1]]
             subs = [(tag, struct.pack("<i", gindex[key[1]]) if tag == "INTV" else d) for tag, d in lr.subs]
-            out.append(Record("LTEX", lr.flags, subs))
+            out.append(Record("LTEX", lr.flags, subs, lr.codec))
         elif t == "LAND":
             fi, lr = r
             out.append(_remap_land(lr, fi, ltex_ids, gindex) if fi else lr)
@@ -592,7 +606,7 @@ def _remap_land(r, fi, ltex_ids, gindex):
         lid = ltex_ids.get((fi, v - 1)) if v else None
         new.append(gindex[lid] + 1 if lid in gindex else 0)
     vtex = struct.pack(f"<{len(new)}H", *new)
-    return Record("LAND", r.flags, [(t, vtex if t == "VTEX" else d) for t, d in r.subs])
+    return Record("LAND", r.flags, [(t, vtex if t == "VTEX" else d) for t, d in r.subs], r.codec)
 
 
 def read_game(wanted=None):
@@ -673,7 +687,7 @@ def load_db(path=None):
             db["GLOB"][r.id.lower()] = (r.zstr("FNAM"), struct.unpack("<f", v)[0] if v else 0.0)
         elif t == "GMST":
             if r.get("STRV") is not None:
-                val = text(r.get("STRV"))
+                val = text(r.get("STRV"), r.codec)
             elif r.get("INTV") is not None:
                 val = struct.unpack("<i", r.get("INTV"))[0]
             elif r.get("FLTV") is not None:

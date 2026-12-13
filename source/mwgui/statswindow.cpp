@@ -20,7 +20,7 @@ std::string statsText(Session& ss, bool progress)
 	char buf[128];
 	const GameData& g = w.game;
 	std::string t = g.gmstLabel("sname", "Name") + ": " + s.name + "\n" + g.gmstLabel("srace", "Race") + ": " + race +
-		(s.female ? " (female)" : " (male)") + "\n" + g.gmstLabel("sclass", "Class") + ": " + cls + "\n" +
+		(s.female ? uiShownf(" (female)", {}) : uiShownf(" (male)", {})) + "\n" + g.gmstLabel("sclass", "Class") + ": " + cls + "\n" +
 		g.gmstLabel("sbirthsign", "Sign") + ": " + sign +
 		(progress ? "" : "\n" + g.gmstLabel("slevel", "Level") + ": " + std::to_string(s.level)) + "\n\n";
 	snprintf(buf, sizeof(buf), "%s %d   %s %d   %s %d\n\n", g.gmstLabel("shealth", "Health").c_str(), (int)s.healthMax,
@@ -50,15 +50,15 @@ std::string statsText(Session& ss, bool progress)
 	// Factions (rank, reputation there), reputation, bounty
 	if (!w.pcRank.empty())
 	{
-		t += "\nFactions\n";
+		t += "\n" + uiShownf("Factions", {}) + "\n";
 		for (auto& f : w.pcRank)
 		{
 			t += "  " + w.game.factionName(f.first) + ": " + w.game.rankName(f.first, f.second);
 			auto rep = w.pcFacRep.find(f.first);
 			if (rep != w.pcFacRep.end() && rep->second)
-				t += "  (reputation " + std::to_string(rep->second) + ")";
+				t += uiShownf("  (reputation %s)", { std::to_string(rep->second) });
 			if (w.pcExpelled.count(f.first))
-				t += "  - expelled";
+				t += uiShownf("  - expelled", {});
 			t += "\n";
 		}
 	}
@@ -91,7 +91,7 @@ void Session::drawStats()
 			"sattributeagility", "sattributespeed", "sattributeendurance", "sattributepersonality", "sattributeluck" };
 		static const char* kAttr[8] = { "Strength", "Intelligence", "Willpower", "Agility", "Speed", "Endurance",
 			"Personality", "Luck" };
-		std::string t = "At the next level:\n";
+		std::string t = uiShownf("At the next level:", {}) + "\n";
 		bool any = false;
 		for (int a = 0; a < 8; a++)
 		{
@@ -104,12 +104,12 @@ void Session::drawStats()
 			}
 		}
 		if (!any)
-			t += "no attribute above x1 yet\n";
-		t += "\n(tap the level to close)";
+			t += uiShownf("no attribute above x1 yet", {}) + "\n";
+		t += "\n" + uiShownf("(tap the level to close)", {});
 		uiTextBox(scroll, 6, 44, 308, 158, t);
 	}
 	else
-		uiTextBox(scroll, 6, 44, 308, 158, "(tap the level for the next level's attribute bonuses)\n" + statsText(*this, true));
+		uiTextBox(scroll, 6, 44, 308, 158, uiShownf("(tap the level for the next level's attribute bonuses)", {}) + "\n" + statsText(*this, true));
 	int b = buttonRow({ w.game.gmst("sclose", "Close") }, focus);
 	if (b == 0 || (uiIn().down & KEY_B))
 		closeScreen();

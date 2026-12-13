@@ -7,7 +7,7 @@
 
 // Morrowind's look for the menus (game.json "ui", tools/convert/uiassets.py). Everything is optional: what
 // is missing is drawn plainly.
-struct UiGlyph { u16 x, y, w, h; float advance, bearX, bearY; };
+struct UiGlyph { u16 x, y, w, h; float advance, bearX, bearY; u8 page = 0; };
 struct UiPiece { u16 x, y, w, h; };
 struct UiThemeDef
 {
@@ -23,6 +23,10 @@ struct UiThemeDef
 	int fontW = 0, fontH = 0;
 	float fontLine = 0.0f;
 	std::unordered_map<u32, UiGlyph> glyphs;
+	// A second page for the letters the game's own font lacks (Chinese: tools/convert/uiassets.py build_cjk_font)
+	std::string cjkFile;
+	int cjkW = 0, cjkH = 0;
+	std::unordered_map<u32, UiGlyph> cjkGlyphs;
 	// Morrowind.ini [Font Color], "normal" -> 0xAABBGGRR
 	std::unordered_map<std::string, u32> colors;
 };

@@ -29,10 +29,10 @@ void Session::drawRace()
 		w.stats.hair.clear();
 	}
 
-	std::string text = r->desc + "\n\nSkill bonuses:\n";
+	std::string text = r->desc + "\n\n" + uiShownf("Skill bonuses:", {}) + "\n";
 	for (auto& b : r->skillBonus)
 		text += "  " + skillName(w, b.first) + " +" + std::to_string(b.second) + "\n";
-	text += "\nAttributes (" + std::string(w.stats.female ? "female" : "male") + "):\n";
+	text += "\n" + uiShownf(w.stats.female ? "Attributes (female):" : "Attributes (male):", {}) + "\n";
 	for (int i = 0; i < 8; i++)
 		text += "  " + attrName(w, i) + " " + std::to_string(r->attributes[i][w.stats.female ? 1 : 0]) + "\n";
 	uiPanel(124, 24, 192, 96);

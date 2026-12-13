@@ -41,8 +41,8 @@ static u32 s_frame = 0;
 
 // Theme textures: the font and frame atlas stay loaded, icon pages load on demand
 static UiThemeDef s_def;
-static bool s_fontOn = false, s_atlasOn = false;
-static C3D_Tex s_fontTex, s_atlasTex;
+static bool s_fontOn = false, s_atlasOn = false, s_cjkOn = false;
+static C3D_Tex s_fontTex, s_atlasTex, s_cjkTex;
 static UiGlyph s_ascii[256];
 static bool s_asciiHas[256];
 struct IconPage { C3D_Tex tex; bool loaded = false; u32 failedAt = 0, used = 0; };
@@ -52,6 +52,84 @@ int g_uiIconMisses = 0;                 // icons not drawn, their page not in me
 static const int kMaxIconPages = 8;     // loaded at once (128 KB each); unused ones go first
 
 static std::unordered_map<std::string, std::vector<std::string>> s_wrapCache;
+// The data's own words for what the interface shows (GameData::uiTexts); missing entries stay English
+static const std::unordered_map<std::string, std::string>* s_strings = nullptr;
+
+void uiSetStrings(const std::unordered_map<std::string, std::string>* table)
+{
+	s_strings = table;
+	// (the wrapped lines were wrapped in the table that is being replaced: 0.4.22)
+	s_wrapCache.clear();
+}
+
+static std::string fillPercent(const std::string& form, const std::vector<std::string>& args)
+{
+	std::string out;
+	size_t a = 0;
+	for (size_t i = 0; i < form.size(); i++)
+	{
+		if (form[i] == '%' && i + 1 < form.size() && form[i + 1] == 's')
+		{
+			if (a < args.size())
+				out += args[a++];
+			i++;
+			continue;
+		}
+		out += form[i];
+	}
+	return out;
+}
+
+std::string uiShownf(const std::string& english, const std::vector<std::string>& args)
+{
+	if (s_strings && !s_strings->empty())
+	{
+		auto it = s_strings->find(english);
+		if (it != s_strings->end())
+			return fillPercent(it->second, args);
+	}
+	return fillPercent(english, args);
+}
+
+static std::unordered_map<std::string, std::string> s_startupStrings;
+
+// The word list the title screen can use before a session has loaded its own (game.json's "strings", read with the
+// startup theme): kept for the run, so it is never the freed table a deleted session leaves behind
+const std::unordered_map<std::string, std::string>* uiStartupStrings()
+{
+	return s_startupStrings.empty() ? nullptr : &s_startupStrings;
+}
+
+void uiSetStartupStrings(std::unordered_map<std::string, std::string> table)
+{
+	s_startupStrings = std::move(table);
+}
+
+// The cell names a save's place is stored as (game.json's "translation"."cel"): a save made in an untranslated build
+// keeps the id, so the title screen's list translates it as it draws, without the game data
+static std::unordered_map<std::string, std::string> s_startupCells;
+
+void uiSetStartupCells(std::unordered_map<std::string, std::string> table)
+{
+	s_startupCells = std::move(table);
+}
+
+std::string uiStartupCellLabel(const std::string& cell)
+{
+	auto it = s_startupCells.find(cell);
+	return it != s_startupCells.end() ? it->second : cell;
+}
+
+static const std::string& uiShown(const std::string& s)
+{
+	if (s_strings && !s_strings->empty())
+	{
+		auto it = s_strings->find(s);
+		if (it != s_strings->end())
+			return it->second;
+	}
+	return s;
+}
 
 // The HUD kept on the bottom screen (widgets.hpp): whether its picture is still there, the sum of what the widgets
 // draw while it asks, and the pictures and icons that had no texture to draw from
@@ -283,13 +361,15 @@ void uiFreeTheme()
 	LinearGuard guard;
 	if (s_fontOn)
 		C3D_TexDelete(&s_fontTex);
+	if (s_cjkOn)
+		C3D_TexDelete(&s_cjkTex);
 	if (s_atlasOn)
 		C3D_TexDelete(&s_atlasTex);
 	for (auto& p : s_iconPages)
 		if (p.loaded)
 			C3D_TexDelete(&p.tex);
 	s_iconPages.clear();
-	s_fontOn = s_atlasOn = false;
+	s_fontOn = s_atlasOn = s_cjkOn = false;
 	s_fontSum = s_atlasSum = 0;
 	s_wrapCache.clear();
 }
@@ -314,6 +394,9 @@ void uiLoadTheme(const char* dataDir, const UiThemeDef& def)
 	}
 	if (!def.atlasFile.empty())
 		s_atlasOn = loadTex(dir + def.atlasFile, &s_atlasTex, GPU_NEAREST, true);
+	if (!def.cjkFile.empty() && def.cjkW > 0 && def.cjkH > 0
+		&& loadTex(dir + def.cjkFile, &s_cjkTex, GPU_LINEAR))
+		s_cjkOn = true;
 	s_iconPages.resize(def.iconPages.size());
 	// Morrowind.ini colours
 	col::text = themeColor("normal", col::text);
@@ -392,10 +475,12 @@ static float fontScale(float scale)
 bool uiFontGlyph(unsigned cp, int& x, int& y, float& advance, int* w, int* h)
 {
 	const UiGlyph* g = nullptr;
-	if (cp < 256)
-		g = s_asciiHas[cp] ? &s_ascii[cp] : nullptr;
+	if (cp < 256 && s_asciiHas[cp])
+		g = &s_ascii[cp];
 	else if (s_def.glyphs.count(cp))
 		g = &s_def.glyphs.at(cp);
+	else if (s_cjkOn && s_def.cjkGlyphs.count(cp))
+		g = &s_def.cjkGlyphs.at(cp);
 	if (!g)
 		return false;
 	x = g->x;
@@ -410,11 +495,19 @@ bool uiFontGlyph(unsigned cp, int& x, int& y, float& advance, int* w, int* h)
 
 static const UiGlyph* glyphOf(u32 cp)
 {
-	if (cp < 256)
-		return s_asciiHas[cp] ? &s_ascii[cp] : (s_asciiHas['?'] ? &s_ascii['?'] : nullptr);
+	// (the game's own font first, then the letters its 256 slots have no room for, then the data's second page;
+	// a middle dot and the rest of a translated name's punctuation live there, not in the game font)
+	if (cp < 256 && s_asciiHas[cp])
+		return &s_ascii[cp];
 	auto it = s_def.glyphs.find(cp);
 	if (it != s_def.glyphs.end())
 		return &it->second;
+	if (s_cjkOn)
+	{
+		auto cj = s_def.cjkGlyphs.find(cp);
+		if (cj != s_def.cjkGlyphs.end())
+			return &cj->second;
+	}
 	return s_asciiHas['?'] ? &s_ascii['?'] : nullptr;
 }
 
@@ -431,8 +524,9 @@ static float glyphWidth(u32 cp, float scale)
 	return fontGetCharWidthInfo(nullptr, g)->charWidth * scale;
 }
 
-float uiTextWidth(const std::string& s, float scale)
+float uiTextWidth(const std::string& text, float scale)
 {
+	const std::string& s = uiShown(text);
 	if (s_fontOn)
 	{
 		float k = fontScale(scale), w = 0.0f;
@@ -477,7 +571,44 @@ std::vector<std::string> uiWrap(const std::string& text, float width, float scal
 		return it->second;
 	if (cache.size() > 64)
 		cache.clear();
-	return cache[k] = wrapUncached(text, width, scale);
+	// the data's own words, before the line breaks: a table entry is a whole sentence, and its lines are not
+	return cache[k] = wrapUncached(uiShown(text), width, scale);
+}
+
+// Characters written without spaces between words (Chinese, Japanese, Korean): a line may break between any two
+bool uiBreakable(u32 cp)
+{
+	return (cp >= 0x1100 && cp <= 0x11FF) || (cp >= 0x2E80 && cp <= 0x303F) || (cp >= 0x3040 && cp <= 0x9FFF)
+		|| (cp >= 0xAC00 && cp <= 0xD7AF) || (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE30 && cp <= 0xFE4F)
+		|| (cp >= 0xFF00 && cp <= 0xFF65);
+}
+
+// Punctuation that may not start a line (it would hang over the margin)
+bool uiNoLineStart(u32 cp)
+{
+	switch (cp)
+	{
+	case 0x3001: case 0x3002: case 0x3005: case 0x300D: case 0x300F: case 0x3009: case 0x300B: case 0x3011:
+	case 0xFF0C: case 0xFF0E: case 0xFF01: case 0xFF1F: case 0xFF1B: case 0xFF1A: case 0xFF09: case 0xFF3D:
+	case 0xFF5D: case 0x2026: case 0x2014:
+	case 0xB7: case 0x2027: case 0x30FB: case 0x2022:      // · ‧ ・ •: a name's interpunct stays with it
+	case ',': case '.': case ';': case ':': case '!': case '?': case ')': case ']': case '}':
+		return true;
+	}
+	return false;
+}
+
+// A mark that may not end a line (what follows would start away from it)
+bool uiNoLineEnd(u32 cp)
+{
+	switch (cp)
+	{
+	case 0x300C: case 0x300E: case 0x3008: case 0x300A: case 0x3010: case 0x3014: case 0xFF08: case 0xFF3B:
+	case 0xFF5B:
+	case '(': case '[': case '{':
+		return true;
+	}
+	return false;
 }
 
 static std::vector<std::string> wrapUncached(const std::string& text, float width, float scale)
@@ -488,23 +619,87 @@ static std::vector<std::string> wrapUncached(const std::string& text, float widt
 	{
 		size_t nl = text.find('\n', start);
 		std::string para = text.substr(start, nl == std::string::npos ? std::string::npos : nl - start);
-		std::string line;
-		size_t i = 0;
-		while (i < para.size())
+		// Units: a Latin word kept whole, or one character of a run written without spaces; `space` says a space came
+		// before it, which the line keeps (English words must not run together)
+		struct Unit { std::string s; u32 cp; bool space; };
+		std::vector<Unit> units;
+		const u8* p = (const u8*)para.c_str();
+		const u8* const paraEnd = p + para.size();
+		bool space = false;
+		while (*p)
 		{
-			size_t sp = para.find(' ', i);
-			std::string word = para.substr(i, sp == std::string::npos ? std::string::npos : sp - i);
-			std::string cand = line.empty() ? word : line + " " + word;
-			if (!line.empty() && uiTextWidth(cand, scale) > width)
-			{
-				lines.push_back(line);
-				line = word;
-			}
-			else
-				line = cand;
-			if (sp == std::string::npos)
+			u32 cp;
+			ssize_t n = decode_utf8(&cp, p);
+			// (a byte cut in half at the end — a buffer a caller snprintf'd short, a file that lost its tail — would
+			// make decode_utf8 read past the string: stop there instead of splitting garbage into units; 0.4.22)
+			if (n <= 0 || p + n > paraEnd)
 				break;
-			i = sp + 1;
+			if (cp == ' ' || cp == '\t')
+			{
+				p += n;
+				space = true;
+				continue;
+			}
+			if (!uiBreakable(cp))
+			{
+				const u8* q = p;
+				while (*q)
+				{
+					u32 qcp;
+					ssize_t m = decode_utf8(&qcp, q);
+					if (m <= 0 || qcp == ' ' || qcp == '\t' || uiBreakable(qcp))
+						break;
+					q += m;
+				}
+				units.push_back({ std::string((const char*)p, (size_t)(q - p)), cp, space });
+				p = q;
+				space = false;
+				continue;
+			}
+			units.push_back({ std::string((const char*)p, (size_t)n), cp, space });
+			p += n;
+			space = false;
+		}
+		std::string line;
+		float lw = 0.0f;
+		u32 lastCp = 0;
+		size_t lineUnits = 0;
+		for (size_t i = 0; i < units.size(); i++)
+		{
+			const std::string& u = units[i].s;
+			float w = uiTextWidth(u, scale);
+			float gap = (units[i].space && lineUnits) ? uiTextWidth(" ", scale) : 0.0f;
+			if (lineUnits && lw + gap + w > width)
+			{
+				// an opening mark at the end of the line moves down with what follows it
+				std::string carry;
+				if (lastCp && uiNoLineEnd(lastCp))
+				{
+					size_t clen = 1;
+					while (clen < line.size() && ((u8)line[line.size() - clen] & 0xC0) == 0x80)
+						clen++;
+					carry = line.substr(line.size() - clen);
+					line = line.substr(0, line.size() - clen);
+				}
+				// a closing mark stays on this line rather than hang over the margin
+				if (!uiNoLineStart(units[i].cp) || carry.empty())
+				{
+					lines.push_back(line);
+					line = carry;
+					lw = carry.empty() ? 0.0f : uiTextWidth(carry, scale);
+					lineUnits = carry.empty() ? 0 : 1;
+					gap = 0.0f;             // a line never starts with a space
+				}
+			}
+			if (gap > 0.0f)
+			{
+				line += ' ';
+				lw += gap;
+			}
+			line += u;
+			lw += w;
+			lastCp = units[i].cp;
+			lineUnits++;
 		}
 		lines.push_back(line);
 		if (nl == std::string::npos)
@@ -514,10 +709,11 @@ static std::vector<std::string> wrapUncached(const std::string& text, float widt
 	return lines;
 }
 
-void uiText(float x, float y, float scale, u32 color, const std::string& s)
+void uiText(float x, float y, float scale, u32 color, const std::string& text)
 {
-	if (s.empty())
+	if (text.empty())
 		return;
+	const std::string& s = uiShown(text);
 	sumDraw(s.data(), s.size(), x, y, scale, 0.0f, color);
 	if (s_fontOn)
 	{
@@ -540,9 +736,11 @@ void uiText(float x, float y, float scale, u32 color, const std::string& s)
 				continue;
 			if (g->w > 0 && g->h > 0)
 			{
-				Tex3DS_SubTexture sub = { g->w, g->h, (float)g->x / s_def.fontW, 1.0f - (float)g->y / s_def.fontH,
-					(float)(g->x + g->w) / s_def.fontW, 1.0f - (float)(g->y + g->h) / s_def.fontH };
-				C2D_Image img = { &s_fontTex, &sub };
+				const bool cjk = g->page != 0;
+				const int pw = cjk ? s_def.cjkW : s_def.fontW, ph = cjk ? s_def.cjkH : s_def.fontH;
+				Tex3DS_SubTexture sub = { g->w, g->h, (float)g->x / pw, 1.0f - (float)g->y / ph,
+					(float)(g->x + g->w) / pw, 1.0f - (float)(g->y + g->h) / ph };
+				C2D_Image img = { cjk ? &s_cjkTex : &s_fontTex, &sub };
 				g_uiDraws++;
 				C2D_DrawImageAt(img, pen + g->bearX * k, y + g->bearY * k, 0.5f, &tint, k, k);
 			}
@@ -829,7 +1027,7 @@ bool uiHit(float x, float y, float w, float h)
 	return s_in.tapped && s_in.tapX >= x && s_in.tapX < x + w && s_in.tapY >= y && s_in.tapY < y + h;
 }
 
-bool uiButton(float x, float y, float w, float h, const std::string& label, bool focused, bool enabled)
+bool uiButton(float x, float y, float w, float h, const std::string& label, bool focused, bool enabled, float labelScale)
 {
 	if (s_buttons.size() < 32)
 		s_buttons.push_back(label);
@@ -843,7 +1041,7 @@ bool uiButton(float x, float y, float w, float h, const std::string& label, bool
 	u32 c = !enabled ? col::textDim : pressed ? col::textPressed : focused ? col::textOver : col::text;
 	// The label shrinks to fit the button (its width and its height: the spell effect rows are 12 high), down to
 	// a size still readable; past that it is cut short with ".."
-	float scale = uiTextWidth(label, 0.5f) > w - 6 ? 0.42f : 0.5f;
+	float scale = uiTextWidth(label, labelScale) > w - 6 ? labelScale - 0.08f : labelScale;
 	while (scale > 0.33f && (uiTextWidth(label, scale) > w - 6 || uiLineHeight(scale) > h + 2))
 		scale -= 0.02f;
 	std::string text = label;
@@ -1084,13 +1282,41 @@ int uiLinkTextBox(UiLinkText& t, long revision, float x, float y, float w, float
 				i++;
 				continue;
 			}
-			// a word ends at a space, a line break, or where a link starts or ends ("Balmora," links "Balmora")
+			// a word ends at a space, a line break, or where a link starts or ends ("Balmora," links "Balmora");
+			// and as in uiWrap, a run written without spaces (Chinese) breaks between characters, one character
+			// and the punctuation that may not start a line per unit -- without this the whole paragraph was one
+			// word: it broke once at the edge and then drew on, off the pane
 			size_t e = i + 1;
-			while (e < text.size() && text[e] != ' ' && text[e] != '\n' && linkAt[e] == linkAt[i])
-				e++;
+			u32 cp = 0;
+			ssize_t cn = decode_utf8(&cp, (const u8*)text.c_str() + i);
+			if (cn > 0 && uiBreakable(cp))
+			{
+				e = i + (size_t)cn;
+				while (e < text.size() && text[e] != ' ' && text[e] != '\n' && linkAt[e] == linkAt[i])
+				{
+					u32 next = 0;
+					ssize_t m = decode_utf8(&next, (const u8*)text.c_str() + e);
+					if (m <= 0 || !uiNoLineStart(next))
+						break;
+					e += (size_t)m;
+				}
+			}
+			else
+			{
+				while (e < text.size() && text[e] != ' ' && text[e] != '\n' && linkAt[e] == linkAt[i])
+				{
+					u32 next = 0;
+					ssize_t m = decode_utf8(&next, (const u8*)text.c_str() + e);
+					if (m <= 0 || (e > i && uiBreakable(next)))
+						break;
+					e += (size_t)m;
+				}
+			}
 			std::string word = text.substr(i, e - i);
 			float ww = uiTextWidth(word, scale);
-			bool joined = i > 0 && text[i - 1] != ' ' && text[i - 1] != '\n';    // the rest of a word a link split
+			// the rest of a word a link split: only a Latin run can be one. Between two Chinese characters there is a
+			// break opportunity, so it must not be glued to the last line (a paragraph then never wrapped at all)
+			bool joined = cn <= 0 || !uiBreakable(cp) ? (i > 0 && text[i - 1] != ' ' && text[i - 1] != '\n') : false;
 			if (!joined && cx > 0.0f && cx + ww > w - 8)
 			{
 				cx = 0.0f;

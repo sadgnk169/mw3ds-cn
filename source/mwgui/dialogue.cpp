@@ -29,6 +29,7 @@ void Session::layoutDialogue(float width)
 					linkAt[k] = m.keyword;
 		float x = 0.0f;
 		size_t i = 0;
+		u32 prevCp = 0;
 		while (i < text.size())
 		{
 			if (text[i] == '\n')
@@ -36,6 +37,7 @@ void Session::layoutDialogue(float width)
 				x = 0.0f;
 				y += lh;
 				i++;
+				prevCp = 0;
 				continue;
 			}
 			if (text[i] == ' ')
@@ -43,20 +45,87 @@ void Session::layoutDialogue(float width)
 				i++;
 				continue;
 			}
+			// A unit of the line: an English word, or one Chinese character (a line may break either side of it) with
+			// the punctuation that may not begin a line. A translated sentence holds no spaces, so without this a
+			// whole paragraph was one unit and ran off the pane.
 			size_t e = i;
-			while (e < text.size() && text[e] != ' ' && text[e] != '\n')
-				e++;
+			u32 cp = 0;
+			ssize_t n = decode_utf8(&cp, (const u8*)text.c_str() + i);
+			if (n > 0 && uiBreakable(cp))
+			{
+				e = i + (size_t)n;
+				while (e < text.size())
+				{
+					u32 next = 0;
+					ssize_t m = decode_utf8(&next, (const u8*)text.c_str() + e);
+					if (m <= 0 || next == ' ' || next == '\n' || !uiNoLineStart(next))
+						break;
+					e += (size_t)m;
+				}
+			}
+			else
+			{
+				// A Latin word runs to the next space; anything not written with spaces (an em dash, a middle dot, a
+				// full-width bracket) is a unit of its own: letting the run continue would swallow the whole Chinese
+				// sentence after it into one unbreakable word, which broke the line early and then ran off the pane
+				while (e < text.size() && text[e] != ' ' && text[e] != '\n')
+				{
+					u32 next = 0;
+					ssize_t m = decode_utf8(&next, (const u8*)text.c_str() + e);
+					if (m <= 0 || (e > i && uiBreakable(next)))
+						break;
+					e += (size_t)m;
+				}
+			}
+			// An opening bracket may not end a line ("普查及税务局（也就是…"): it takes one more character along, so the
+			// pair breaks together instead of the bracket hanging at the margin with the text after it pushed out
+			if (uiNoLineEnd(cp) && e < text.size() && text[e] != '\n')
+			{
+				u32 next = 0;
+				ssize_t m = decode_utf8(&next, (const u8*)text.c_str() + e);
+				if (m > 0)
+					e += (size_t)m;
+			}
 			std::string word = text.substr(i, e - i);
 			float ww = uiTextWidth(word, 0.5f);
-			if (x > 0.0f && x + ww > width)
+			// (an opening bracket may not end a line: the next unit goes with it)
+			if (x > 0.0f && x + ww > width && !uiNoLineEnd(prevCp))
 			{
-				x = 0.0f;
-				y += lh;
+				// A character carrying punctuation that may not start a line ("德、") hangs that punctuation past the
+				// margin rather than dropping the character to the next line: the line reads full, as Chinese
+				// typesetting does, and the gap the move would leave is the one players notice
+				size_t cut = word.size();
+				float body = ww;
+				while (cut > 0)
+				{
+					u32 last = 0;
+					size_t k = cut - 1;
+					while (k > 0 && ((u8)word[k] & 0xC0) == 0x80)
+						k--;
+					if (decode_utf8(&last, (const u8*)word.c_str() + k) <= 0 || !uiNoLineStart(last))
+						break;
+					cut = k;
+					body = uiTextWidth(word.substr(0, cut), 0.5f);
+				}
+				if (!(cut < word.size() && body > 0.0f && x + body <= width))
+				{
+					x = 0.0f;
+					y += lh;
+				}
 			}
 			int action = forcedAction != -1 ? forcedAction : linkAt[i];
 			bool link = action >= 0 || (action <= -2 && action > -1000);
 			words.push_back({ word, x, y, ww, link ? col::link : color, action });
-			x += ww + space;
+			x += ww + (uiBreakable(cp) ? 0.0f : space);
+			u32 last = cp;
+			for (size_t k = 0; k < word.size();)
+			{
+				ssize_t m = decode_utf8(&last, (const u8*)word.c_str() + k);
+				if (m <= 0)
+					break;
+				k += (size_t)m;
+			}
+			prevCp = last;
 			i = e;
 		}
 		y += lh;
@@ -290,7 +359,7 @@ void Session::drawPersuade()
 			persuade(k);
 			return;
 		}
-	uiText(8, 202, 0.42f, col::textDim, w.game.gmstLabel("sgold", "Gold") + " " + std::to_string(gold));
+	uiText(8, 202, 0.42f, col::textDim, uiShownf("%s %s", { w.game.gmstLabel("sgold", "Gold"), std::to_string(gold) }));
 	if (uiButton(216, 208, 100, 28, w.game.gmst("sback", "Back")) || (uiIn().down & KEY_B))
 	{
 		playSound(-1, "Menu Click");

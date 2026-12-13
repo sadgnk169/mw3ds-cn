@@ -49,15 +49,53 @@ static void watchdogNote(const char* fmt, ...)
 
 static Thread s_watchdog = nullptr;
 static LightEvent s_watchdogStop;
+static volatile int s_watchdogRestart = 0;      // bumped by watchdogRestart() (the console woke up)
+
+void watchdogRestart()
+{
+	s_watchdogRestart++;
+}
+
+void logFlush()
+{
+	if (s_log)
+		fflush(s_log);
+}
+
+// (from the APT hook, another thread: no logf, no lock shared with the main thread — a main thread wedged inside logf
+// would leave the hook waiting on it, and the console would neither sleep nor wake)
+void sleepNote(const char* fmt, ...)
+{
+	char line[256];
+	va_list args;
+	va_start(args, fmt);
+	vsnprintf(line, sizeof(line), fmt, args);
+	va_end(args);
+	if (FILE* f = fopen("sdmc:/3ds/mw3ds/sleep.txt", "a"))
+	{
+		fprintf(f, "[%8llu] %s\n", osGetTime() % 100000000ULL, line);
+		fclose(f);        // (closed at once: the card may lose it otherwise, and the console may sleep here)
+	}
+}
 
 static void watchdogThread(void*)
 {
 	unsigned last = 0;
 	int still = 0;
+	int restarts = 0;
 	for (;;)
 	{
 		if (LightEvent_WaitTimeout(&s_watchdogStop, 1000000000LL) == 0)
 			return;                       // watchdogStop
+		if (restarts != s_watchdogRestart)
+		{
+			// (a sleep is not a stall: the count starts over and the next line reads "slept")
+			restarts = s_watchdogRestart;
+			watchdogNote("woke up (sleep was not a stall)");
+			last = g_mainFrames;
+			still = 0;
+			continue;
+		}
 		unsigned f = g_mainFrames;
 		if (f != last)
 		{

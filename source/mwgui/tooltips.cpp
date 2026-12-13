@@ -37,17 +37,11 @@ std::string Session::effectLine(const SpellEffect& e, bool showRange)
 		s += buf;
 	}
 	if (!(flags & 0x4) && e.duration > 1)
-	{
-		snprintf(buf, sizeof(buf), " for %d secs", e.duration);
-		s += buf;
-	}
+		s += uiShownf(" for %s secs", { std::to_string(e.duration) });
 	if (e.area > 0)
-	{
-		snprintf(buf, sizeof(buf), " in %d ft", e.area);
-		s += buf;
-	}
+		s += uiShownf(" in %s ft", { std::to_string(e.area) });
 	if (showRange)
-		s += e.range == 0 ? " on Self" : e.range == 1 ? " on Touch" : " on Target";
+		s += uiShownf(e.range == 0 ? " on Self" : e.range == 1 ? " on Touch" : " on Target", {});
 	return s;
 }
 
@@ -76,8 +70,10 @@ void Session::itemTip(const Object* o, const InventoryItem* it)
 	MWClass::toolTipStats(*this, *o, it);
 	char buf[96];
 	// (a filled soul gem's value is the soul's: World::itemValue)
-	snprintf(buf, sizeof(buf), "Weight: %.1f   Value: %d", o->weight, it ? w.itemValue(it->id, it->soul) : o->value);
-	tip.emplace_back(buf, col::text);
+	snprintf(buf, sizeof(buf), "%.1f", o->weight);
+	char val[16];
+	snprintf(val, sizeof(val), "%d", it ? w.itemValue(it->id, it->soul) : o->value);
+	tip.emplace_back(uiShownf("Weight: %s   Value: %s", { buf, val }), col::text);
 	if (it && !it->soul.empty())
 	{
 		std::string soul = it->soul;
@@ -102,8 +98,10 @@ void Session::itemTip(const Object* o, const InventoryItem* it)
 		if (t == 1 || t == 2)
 		{
 			float charge = it ? w.chargeOf(*it) : (float)sp.charge;
-			snprintf(buf, sizeof(buf), "Charge: %d/%d", (int)charge, sp.charge);
-			tip.emplace_back(buf, col::text);
+			char c1[16], c2[16];
+			snprintf(c1, sizeof(c1), "%d", (int)charge);
+			snprintf(c2, sizeof(c2), "%d", sp.charge);
+			tip.emplace_back(uiShownf("Charge: %s/%s", { c1, c2 }), col::text);
 		}
 	}
 }
@@ -125,8 +123,9 @@ std::string Session::targetPromptText(int ref)
 	const Ref& t = w.refs[ref];
 	// (a creature alive: "Talk to" one with words of its own, else only its name, as OpenMW shows it)
 	bool talks = t.recType == REC_CREA && t.actor >= 0 && ((w.game.actors[t.actor].services & 0x3FFFF) || w.game.speakers.count(t.idLower));
-	std::string verb = t.dead ? "Search " : t.recType == REC_NPC_ || talks ? "Talk to " : t.recType == REC_CREA ? "" : t.recType == REC_DOOR ? "Open " : "Use ";
-	return "A: " + verb + targetLabel(ref);
+	const char* verb = t.dead ? "A: Search %s" : t.recType == REC_NPC_ || talks ? "A: Talk to %s"
+		: t.recType == REC_CREA ? "%s" : t.recType == REC_DOOR ? "A: Open %s" : "A: Use %s";
+	return uiShownf(verb, { targetLabel(ref) });
 }
 
 std::vector<std::string> Session::targetPromptLines(int ref, float* scale)

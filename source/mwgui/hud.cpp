@@ -233,16 +233,27 @@ void Session::drawTop()
 	// The selected item's or spell's tooltip
 	if ((menuOpen() || w.time < effectTipUntil) && !tip.empty())
 	{
-		const float scale = 0.45f, lh = uiLineHeight(scale);
+		const float scale = 0.45f;
 		float tw = 0.0f;
 		for (auto& l : tip)
 			tw = fmaxf(tw, uiTextWidth(l.first, l.second == col::header ? 0.52f : scale));
 		tw = fminf(tw, 380.0f);
-		float th = tip.size() * lh + 8, x = 200 - tw / 2 - 8, y = 120 - th / 2;
+		// Each line takes its own height: the title is drawn larger than the lines under it, and a Chinese glyph fills
+		// its 16-pixel cell where the Latin font's line leaves room above and below -- one step for all of them put the
+		// title into the line below it
+		float th = 8.0f;
+		for (auto& l : tip)
+			th += uiLineHeight(l.second == col::header ? 0.52f : scale) + 2.0f;
+		float x = 200 - tw / 2 - 8, y = 120 - th / 2;
 		uiRect(x - 1, y - 1, tw + 18, th + 2, col::border);
 		uiRect(x, y, tw + 16, th, C2D_Color32(0, 0, 0, 215));
+		float lineY = y + 4;
 		for (size_t i = 0; i < tip.size(); i++)
-			uiTextCentered(200, y + 4 + i * lh, tip[i].second == col::header ? 0.52f : scale, tip[i].second, tip[i].first);
+		{
+			float s = tip[i].second == col::header ? 0.52f : scale;
+			uiTextCentered(200, lineY, s, tip[i].second, tip[i].first);
+			lineY += uiLineHeight(s) + 2.0f;
+		}
 	}
 	// Character creation's box: a picture, or the vitals, centred and framed
 	if (menuOpen() && topModal.kind != TopModal::NONE)
@@ -684,9 +695,10 @@ void Session::drawHud(int parts)
 				int flags = me->second.flags;
 				std::string line = effectLabel(sh.effect, sh.skill, sh.attribute);
 				if (!(flags & 0x8))
-					line += " " + std::to_string((int)roundf(sh.magnitude)) + " pts";
-				std::string left = sh.remaining > 1e8f ? "Constant" : sh.remaining >= 120.0f
-					? std::to_string((int)(sh.remaining / 60.0f)) + " min left" : std::to_string((int)ceilf(sh.remaining)) + " s left";
+					line += uiShownf(" %s pts", { std::to_string((int)roundf(sh.magnitude)) });
+				std::string left = sh.remaining > 1e8f ? uiShownf("Constant", {}) : sh.remaining >= 120.0f
+					? uiShownf("%s min left", { std::to_string((int)(sh.remaining / 60.0f)) })
+					: uiShownf("%s s left", { std::to_string((int)ceilf(sh.remaining)) });
 				effectTip = { line, left + " (" + sh.source + ")" };
 				effectTipUntil = w.time + 3.0f;
 				playSound(-1, "Menu Click");
@@ -750,8 +762,8 @@ void Session::drawHud(int parts)
 			// (GoldenEye and the stylus layout: the Skyrim layout's buttons. Classic: R strikes, or casts while magic is up)
 			bool classic = g_controlLayout == CONTROLS_CLASSIC;
 			const std::string spellName = w.stats.selectedSpell.empty() ? "" : w.game.spells[w.stats.selectedSpell].name;
-			std::string hint = spellName.empty() ? "R: attack (hold to wind up)" : classic && spellReadied ? "R: cast " + spellName
-				: classic ? "R: attack   Y: magic" : "R: attack   L: cast " + spellName;
+			std::string hint = spellName.empty() ? uiShownf("R: attack (hold to wind up)", {}) : classic && spellReadied ? uiShownf("R: cast %s", { spellName })
+				: classic ? uiShownf("R: attack   Y: magic", {}) : uiShownf("R: attack   L: cast %s", { spellName });
 			// Leave the quick key strip (from x 190) clear, and the Rest button of the Classic layout on an Old 3DS (from x 132)
 			float room = g_controlLayout == CONTROLS_GOLDENEYE || classicOld() ? 122.0f : 180.0f;
 			while (hint.size() > 3 && uiTextWidth(hint, 0.38f) > room)

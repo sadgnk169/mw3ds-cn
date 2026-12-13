@@ -17,7 +17,7 @@ void Session::drawBarter()
 	bool counting = barterCounting;
 	Ref& m = w.refs[barterRef];
 	int gold = w.itemCount("gold_001");
-	header(w.game.actors[m.actor].name, "Their " + std::to_string(m.gold) + "  You " + std::to_string(gold));
+	header(w.game.actors[m.actor].name, uiShownf("Their %s  You %s", { std::to_string(m.gold), std::to_string(gold) }));
 
 	// Buy from their goods or sell yours (L / R switch); the deal keeps both sides
 	bool sell = barterSell;
@@ -133,11 +133,12 @@ void Session::drawBarter()
 	if (sel >= 0)
 	{
 		const Object* o = w.game.object(barterSell ? w.inventory[where[sel].second].id : merchantGood(where[sel]).second);
-		std::string info = std::to_string(prices[sel]) + " gold";
+		std::string info = uiShownf("%s gold", { std::to_string(prices[sel]) });
 		if (counting)
-			info = std::to_string(barterCount) + " of " + std::to_string(have) + ": " + std::to_string(prices[sel] * barterCount) + " gold";
+			info = uiShownf("%s of %s: %s gold", { std::to_string(barterCount), std::to_string(have),
+				std::to_string(prices[sel] * barterCount) });
 		else if (dealt > 0)
-			info += ", " + std::to_string(dealt) + " in the deal";
+			info += uiShownf(", %s in the deal", { std::to_string(dealt) });
 		itemInfo(o, 191, info);
 		ContentItem e = barterSell ? ContentItem() : merchantGood(where[sel]);
 		InventoryItem state = !barterSell ? InventoryItem{ lower(e.second), have, false, e.condition, e.soul, e.charge } : InventoryItem{};

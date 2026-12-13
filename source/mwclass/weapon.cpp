@@ -8,7 +8,6 @@
 void MWClass::Weapon::toolTipStats(Session& s, const Object& o, const InventoryItem* it)
 {
 	World& w = s.w;
-	char buf[96];
 	// Its kind, as OpenMW's tooltips name it: the weapon's skill, one or two handed for the melee ones ("Type: Long
 	// Blade, Two Handed")
 	if (o.subtype >= 0 && o.subtype <= WEAP_BOLT)
@@ -24,13 +23,19 @@ void MWClass::Weapon::toolTipStats(Session& s, const Object& o, const InventoryI
 		s.tip.emplace_back(kind, col::textDim);
 	}
 	bool ranged = o.subtype >= WEAP_BOW && o.subtype <= WEAP_BOLT;
+	auto dmg = [](const auto& d) {
+		char a[8], b[8];
+		snprintf(a, sizeof(a), "%d", d[0]);
+		snprintf(b, sizeof(b), "%d", d[1]);
+		return std::vector<std::string>{ a, b };
+	};
 	if (ranged)
-		snprintf(buf, sizeof(buf), "Attack: %d - %d", o.chop[0], o.chop[1]), s.tip.emplace_back(buf, col::text);
+		s.tip.emplace_back(uiShownf("Attack: %s - %s", dmg(o.chop)), col::text);
 	else
 	{
-		snprintf(buf, sizeof(buf), "Chop: %d - %d", o.chop[0], o.chop[1]), s.tip.emplace_back(buf, col::text);
-		snprintf(buf, sizeof(buf), "Slash: %d - %d", o.slash[0], o.slash[1]), s.tip.emplace_back(buf, col::text);
-		snprintf(buf, sizeof(buf), "Thrust: %d - %d", o.thrust[0], o.thrust[1]), s.tip.emplace_back(buf, col::text);
+		s.tip.emplace_back(uiShownf("Chop: %s - %s", dmg(o.chop)), col::text);
+		s.tip.emplace_back(uiShownf("Slash: %s - %s", dmg(o.slash)), col::text);
+		s.tip.emplace_back(uiShownf("Thrust: %s - %s", dmg(o.thrust)), col::text);
 	}
 	conditionTip(s, o, it);
 }

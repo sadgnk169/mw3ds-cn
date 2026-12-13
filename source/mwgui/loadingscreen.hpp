@@ -18,6 +18,17 @@ static const int kOld3dsMaxTex = 128;
 // The loading screens' splash pictures
 extern std::vector<ArtRef> g_splashes;
 
+// True while a C3D frame is open (the engine's own frame, or a loading screen's). A log line redraws the loading screen
+// from inside logf, which can happen in the middle of a frame: opening a second frame there corrupted the heap (the
+// data abort at "loading screen: draw" in crash.txt, 0.4.22)
+extern bool g_frameOpen;
+// True while a load runs (a LoadingProgress lives): the lid must not suspend the console in the middle of one — the
+// save load's GPU work was where a lid close stopped coming back (0.4.24)
+extern bool g_loadInProgress;
+// Sleep is held off, counted (a frame inside a load leaves the hold on when the frame ends)
+void sleepHoldOn();
+void sleepHoldOff();
+
 // Clears the 3D screen's target to an 0xRRGGBBAA colour (packed RGB565 on an Old 3DS's 16-bit target)
 void clearTop(C3D_RenderTarget* target, u32 rgba);
 // A loading screen: a splash picture, the text, what is being read and for how long

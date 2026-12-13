@@ -151,7 +151,7 @@ void Session::crimeAgainstFaction(const std::string& faction)
 	if (f.empty() || w.pcRankIn(f) < 0 || w.pcExpelled.count(f))
 		return;
 	w.pcExpelled.insert(f);
-	notify("You have been expelled from the " + w.game.factionName(f) + ".");
+	notify(uiShownf("You have been expelled from the %s.", { w.game.factionName(f) }));
 	logf("crime: expelled from %s", f.c_str());
 }
 
@@ -281,7 +281,7 @@ void Session::reportCrime(int victim, int amount)
 			r.crimeId = w.crimeIdNow;
 		}
 	}
-	notify("Crime reported. Your bounty is " + std::to_string(w.bounty) + " gold.");
+	notify(uiShownf("Crime reported. Your bounty is %s gold.", { std::to_string(w.bounty) }));
 	logf("crime: +%d, bounty %d", amount, w.bounty);
 }
 
