@@ -1,6 +1,6 @@
 # MW3DS 中文汉化分叉 · 工程手册
 
-这份手册讲的是**怎么让 MW3DS 显示中文**：字库怎么生成、断行按什么规则、转换流水线的参数怎么配、以及我们踩过的坑。面向要复现构建或继续改汉化的人。
+这份手册讲的是**怎么让 MW3DS 显示中文**：字库怎么生成、断行按什么规则、转换流水线的参数怎么配、以及已知的坑。面向要复现构建或继续改汉化的人。
 
 仓库结构：引擎在 `source/`，转换器在 `tools/convert/`，本分叉的补丁就是这两处共 56 个文件的修改；界面词表在 `cn/data/`；上游 0.3.0 的原始文档（`README.md`、`LANGUAGES.md`、`spec/`）保持不动。
 
@@ -9,7 +9,7 @@
 ## 1. 工具链
 
 - **MSYS2** + devkitPro 的 pacman 源，`make` 与 `devkitARM` 由 `python tools/build/setup.py` 装齐（上游 README 的 Quick start 有完整步骤）。
-- 需要 `arm-none-eabi-gcc`（devkitARM 版）、`libctru`、`citro2d`、`citro3d`、`3ds-zlib`。我们验证过的组合是 devkitARM gcc 16.1.0 / binutils 2.46 / libctru 2.7.1 / citro2d 1.7.0 / citro3d 1.7.1。
+- 需要 `arm-none-eabi-gcc`（devkitARM 版）、`libctru`、`citro2d`、`citro3d`、`3ds-zlib`。验证过的组合是 devkitARM gcc 16.1.0 / binutils 2.46 / libctru 2.7.1 / citro2d 1.7.0 / citro3d 1.7.1。
 - **仓库里没有 `gfx/`**，所以不需要 `tex3ds`；字库图集是转换器在转换阶段生成的 `.t3x`，不是构建阶段的资源。
 - Python 3.10+；装完 `setup.py` 后转换与打包都用同一套解释器（不要指望系统里的 `py` 或应用商店的 `python` 能直接跑，缺 numpy/Pillow）。
 - 打包需要 `makerom.exe`；`setup.py` 会自动下载并在 `.env` 里填好 `MW3DS_CTR_TOOLS_DIR`。

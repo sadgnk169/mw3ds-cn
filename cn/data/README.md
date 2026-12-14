@@ -15,13 +15,13 @@
 
 ## 放在哪里
 
-把 `MW3DS_strings.txt` 复制进你那套 Morrowind 的 `Data Files/`，和 `Morrowind.esm` 同级。转换时 `tools/convert/level.py` 会读它（读的是 `MW3DS_strings.txt`，路径由 `MW3DS_MORROWIND_DIR` 决定），把命中的词写进 `game.json` 的 `strings`；没有列出的词保持英文。
+把 `MW3DS_strings.txt` 复制进 Morrowind 安装目录的 `Data Files/`，和 `Morrowind.esm` 同级。转换时 `tools/convert/level.py` 会读它（路径由 `MW3DS_MORROWIND_DIR` 决定），把命中的词写进 `game.json` 的 `strings`；没有列出的词保持英文。
 
 改词表不用重编译引擎，只要重跑转换和打包。
 
 ## 加新词之前
 
-先在本表里搜一遍你要加的英文原文（**区分大小写、注意结尾空格**），确认没有同键再追加。早期版本里曾经攒出 48 个重复键，后来的值覆盖前面的值，查问题时很容易被误导。这一版已经清零，保持住。
+先在本表里搜一遍要加的英文原文（**区分大小写、注意结尾空格**），确认没有同键再追加。这张表早期曾经攒出 48 个重复键，后面的值覆盖前面的值，查问题时很容易被误导；现在没有重复键，新增时请保持。
 
 ## 另外两张表不在这里
 

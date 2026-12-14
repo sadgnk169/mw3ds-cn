@@ -1,6 +1,6 @@
 # MW3DS 中文汉化分叉
 
-把 [mw3ds](https://github.com/3ds-conspiracy/mw3ds) 0.3.0（`a28b747f`）改成能显示中文的引擎与转换器补丁，加上我们自己的界面词表。**这个仓库只有代码和一张词表**：没有 Morrowind 游戏数据，没有汉化补丁本体，也没有任何编译成品。
+把 [mw3ds](https://github.com/3ds-conspiracy/mw3ds) 0.3.0（`a28b747f`）改成能显示中文的引擎与转换器补丁，外加一份中文界面词表。**这个仓库只有代码和一张词表**：没有 Morrowind 游戏数据，没有汉化补丁本体，也没有任何编译成品。
 
 An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch and one interface word table only — no game data, no translation patch files, no builds.
 
@@ -17,7 +17,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 | 稳定性 | `source/engine.cpp`、`source/components/debug/debuglog.cpp/.hpp` | 合盖休眠：只有在没有帧、没有加载在飞时才允许 `aptSetSleepAllowed`，唤醒后重起帧钟；加载界面重入导致的崩溃已修 |
 | 转换器 | `tools/convert/mwfiles.py`、`level.py`、`build_game.py`、`uiassets.py`、`movies.py` | 词表覆盖层（`MW3DS_strings.txt` / `_levelup.txt` / `_quiz.txt`）、插件代码页、CJK 字库页与 `MW3DS_CJK_AA` |
 
-那两个稳定性修复在真机上验证过：合盖不再卡死，加载界面不再崩溃。
+两项稳定性修复在真机上验证过：合盖不再卡死，加载界面不再崩溃。
 
 ## 不包含什么
 
@@ -30,7 +30,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 
 补丁本体请自取：[Nexus Mods 53885](https://www.nexusmods.com/morrowind/mods/53885?tab=files) → 下载 **TE3 Pack Rat en-cn**。
 
-我们构建这四个包时用的那一份是 v2026.08.04，校验值如下，可用来确认你拿到的是同一份：
+构建中文包时验证过的版本是 v2026.08.04，校验值如下，可用于确认下载到的是同一份：
 
 | 文件 | 大小 | SHA256 |
 |---|---|---|
@@ -38,7 +38,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 | `tes3cn_Morrowind.esp` | 13,027,768 字节 | `7227B5C8700172CB5D1316BFFA6EF18D2E28E5BA80DFBF485A315D1737EA8942` |
 | `tes3cn_Tribunal.esp` | 2,801,989 字节 | `D9D3E5346A41BE4D9F79607E5F93C8C3D7C14408831DBA8EC1A3F160944DB6A2` |
 
-把解出来的 `.esp` 放进你那套 Morrowind 的 `Data Files/`。
+把解出来的 `.esp` 放进 Morrowind 安装目录的 `Data Files/`。
 
 ## 界面词表
 
