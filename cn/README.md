@@ -1,12 +1,12 @@
 # MW3DS 中文汉化分叉
 
-把 [mw3ds](https://github.com/3ds-conspiracy/mw3ds) 0.3.0（`a28b747f`）改成能显示中文的引擎与转换器补丁，外加一份中文界面词表。**这个仓库只有代码和一张词表**：没有 Morrowind 游戏数据，没有汉化补丁本体，也没有任何编译成品。
+基于 [mw3ds](https://github.com/3ds-conspiracy/mw3ds) 0.3.1（`fd000914`）的中文引擎与转换器补丁，外加一份中文界面词表。**这个仓库只有代码和一张词表**：没有 Morrowind 游戏数据，没有汉化补丁本体，也没有任何编译成品。
 
-An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch and one interface word table only — no game data, no translation patch files, no builds.
+An unofficial Chinese-localization fork of mw3ds 0.3.1 (`fd000914`). Code patch and one interface word table only — no game data, no translation patch files, no builds.
 
 ## 补丁内容
 
-58 个文件，全部是 0.3.0 里已有文件的修改，没有新增源文件。
+58 个文件，全部是上游 0.3.1 里已有文件的修改，没有新增源文件。
 
 | 范围 | 文件 | 做了什么 |
 |---|---|---|

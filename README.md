@@ -1,7 +1,7 @@
 # MW3DS: Morrowind for the 3DS
 
 > [!NOTE]
-> **This is an unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`), not the upstream project.**
+> **This is an unofficial Chinese-localization fork of mw3ds, based on upstream 0.3.1 (`fd000914`), not the upstream project.**
 > It adds CJK font pages, Chinese line breaking and an interface word table; see [`cn/README.md`](cn/README.md)
 > (中文) for what the patch contains and how to build with it.
 > It carries **no** Morrowind game data, no translation patch files and no builds — the Chinese localization
