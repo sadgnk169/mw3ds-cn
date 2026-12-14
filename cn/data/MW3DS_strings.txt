@@ -22,7 +22,7 @@ Press A to play without sound	按 A 静音播放
 Wrong copy for this console	这个构建不是给这台主机的
 Choose a save on the touch screen, or start a new game	在下屏选择存档，或开始新游戏
 A: skip	按 A 跳过
-Released	已松开
+Released	重获自由
 Morrowind	晨风
 
 # ---- 选项菜单：按钮与开关 ----
@@ -521,3 +521,20 @@ No entries for this questline.	这条任务线暂无条目。
 Stranger	陌生人
 Enchanted	已附魔
 %s (X)	%s（X）
+woman	女子
+man	男子
+You step out of the Census and Excise Office, a free %s in Vvardenfell.	你走出人口与税务办公室，成为瓦登费尔的一名自由%s。
+This copy of MW3DS was made for the New 3DS.	这份 MW3DS 是按 New 3DS 构建的。
+Its textures need more memory than an Old 3DS	它的贴图所需内存超过旧 3DS
+or 2DS has, so the game would stop on a black	或 2DS 的上限，游戏加载时会停在
+screen while loading.	黑屏。
+Install the Old 3DS copy instead. On the	请改装旧 3DS 版。在
+old-3ds branch, build it with	old-3ds 分支上用下面的命令构建：
+and install build\mw3ds-o3ds.cia.	然后安装 build\mw3ds-o3ds.cia。
+The 3DS's DSP firmware is missing, so the	缺少 3DS 的 DSP 固件，
+game can't play any sound.	游戏无法播放任何声音。
+To add it: open the Rosalina menu	添加方法：打开 Rosalina 菜单
+(L + Down + Select), choose	（L + 下 + Select），进入
+Miscellaneous options, then	Miscellaneous options，然后
+Dump DSP firmware.	Dump DSP firmware。
+Then restart MW3DS.	然后重启 MW3DS。

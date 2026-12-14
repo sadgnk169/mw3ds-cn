@@ -6,12 +6,12 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 
 ## 补丁内容
 
-56 个文件，全部是 0.3.0 里已有文件的修改，没有新增源文件。
+58 个文件，全部是 0.3.0 里已有文件的修改，没有新增源文件。
 
 | 范围 | 文件 | 做了什么 |
 |---|---|---|
 | 字库与断行 | `tools/convert/uiassets.py`、`source/mwgui/widgets.cpp`、`widgets.hpp`、`uitheme.hpp` | 用 `MW3DS_CJK_FONT` 指定的 TrueType 字体生成第二张字库页；中英混排的断行、标点悬挂、全角括号不落行尾 |
-| 界面文案 | `source/mwgui/` 下 26 个文件（含 2 个头文件）：`windowmanagerimp.cpp`、`class.cpp`、`race.cpp`、`hud.cpp`、`statswindow.cpp`、`inventorywindow.cpp`、`journalwindow.cpp`、`mapwindow.cpp`、`savegamedialog.cpp/.hpp`、`settingswindow.cpp`、`quickkeysmenu.cpp`、`tooltips.cpp`、`waitdialog.cpp`、`jailscreen.cpp`、`tradewindow.cpp`、`travelwindow.cpp`、`trainingwindow.cpp`、`repair.cpp`、`spellwindow.cpp`、`spellbuyingwindow.cpp`、`spellcreationdialog.cpp`、`enchantingdialog.cpp`、`loadingscreen.cpp/.hpp`、`inventoryhelpers.hpp` | 把写死在代码里的英文送去查词表；少数引擎自有的提示语（存档地名、交互提示、`effectLabel`）单独处理 |
+| 界面文案 | `source/mwgui/` 下 28 个文件（含 2 个头文件）：`windowmanagerimp.cpp`、`class.cpp`、`race.cpp`、`hud.cpp`、`statswindow.cpp`、`inventorywindow.cpp`、`container.cpp`、`journalwindow.cpp`、`mainmenu.cpp`、`mapwindow.cpp`、`savegamedialog.cpp/.hpp`、`settingswindow.cpp`、`quickkeysmenu.cpp`、`tooltips.cpp`、`waitdialog.cpp`、`jailscreen.cpp`、`tradewindow.cpp`、`travelwindow.cpp`、`trainingwindow.cpp`、`repair.cpp`、`spellwindow.cpp`、`spellbuyingwindow.cpp`、`spellcreationdialog.cpp`、`enchantingdialog.cpp`、`loadingscreen.cpp/.hpp`、`inventoryhelpers.hpp` | 把写死在代码里的英文送去查词表；少数引擎自有的提示语（存档地名、交互提示、`effectLabel`）单独处理 |
 | 对话与话题 | `source/mwdialogue/dialoguemanagerimp.cpp`、`keywordsearch.cpp`、`source/mwgui/dialogue.cpp` | 中文话题的匹配与学取、长句换行不吞段、`{话题,话题}` 提示组 |
 | 数值与提示 | `source/mwclass/` 5 个、`source/mwmechanics/` 5 个、`source/mwworld/` 5 个、`source/mwstate/statemanagerimp.cpp` | 药水名、装备与技能附注、门与容器交互提示等走词表 |
 | 稳定性 | `source/engine.cpp`、`source/components/debug/debuglog.cpp/.hpp` | 合盖休眠：只有在没有帧、没有加载在飞时才允许 `aptSetSleepAllowed`，唤醒后重起帧钟；加载界面重入导致的崩溃已修 |
@@ -42,7 +42,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.0 (`a28b747f`). Code patch 
 
 ## 界面词表
 
-[`cn/data/MW3DS_strings.txt`](data/MW3DS_strings.txt)，491 条，格式与注意事项见 [`cn/data/README.md`](data/README.md)。复制进 `Data Files/` 即可，转换时自动读取。
+[`cn/data/MW3DS_strings.txt`](data/MW3DS_strings.txt)，516 条，格式与注意事项见 [`cn/data/README.md`](data/README.md)。复制进 `Data Files/` 即可，转换时自动读取。
 
 ## 构建
 

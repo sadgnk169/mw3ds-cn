@@ -119,9 +119,8 @@ void Session::drawDeath()
 void Session::drawEnd()
 {
 	header("Released");
-	std::string text = "You step out of the Census and Excise Office, a free " +
-		std::string(w.stats.female ? "woman" : "man") + " in Vvardenfell.\n\n" +
-		statsText(*this, false);
+	std::string text = uiShownf("You step out of the Census and Excise Office, a free %s in Vvardenfell.",
+		{ uiShownf(w.stats.female ? "woman" : "man", {}) }) + "\n\n" + statsText(*this, false);
 	uiPanel(4, 24, 312, 178);
 	uiTextBox(scroll, 6, 26, 308, 174, text, 0.45f, true);
 	if (buttonRow({ "Keep exploring" }, focus) == 0)
