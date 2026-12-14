@@ -345,9 +345,9 @@ void saveRow(const std::vector<SaveInfo>& saves, size_t i, std::string& left, st
 		names = names || (!o.name.empty() && !s.name.empty() && o.name != s.name);
 	left = s.place.empty() ? s.title : names ? s.name + " - " + s.place : s.place;
 	if (s.autosave)
-		left = "Autosave: " + left;
+		left = uiShownf("Autosave: %s", { left });
 	else if (s.bundled)
-		left = "Starting point: " + left;
+		left = uiShownf("Starting point: %s", { left });
 	right.clear();
 	if (s.level > 0)
 		right = uiShownf("Lv %s", { std::to_string(s.level) });

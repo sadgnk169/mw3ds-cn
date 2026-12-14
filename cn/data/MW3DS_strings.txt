@@ -513,3 +513,11 @@ Which skill?	哪个技能？
 Which attribute?	哪个属性？
 %s Potion	%s药水
 %s is not converted yet.	%s 还没有转换。
+Eat	吃
+Drink	喝
+Recharge	充能
+No entries yet.	暂无条目。
+No entries for this questline.	这条任务线暂无条目。
+Stranger	陌生人
+Enchanted	已附魔
+%s (X)	%s（X）

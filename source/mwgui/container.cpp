@@ -270,7 +270,7 @@ void Session::drawContainer()
 	// A body can be disposed of (not one with a script: a quest may need it)
 	Ref& owner = w.refs[containerRef];
 	bool corpse = (owner.recType == REC_NPC_ || owner.recType == REC_CREA) && owner.dead;
-	const std::string takeAll = w.game.gmst("stakeall", "Take All") + " (X)", dispose = w.game.gmst("sdisposeofcorpse", "Dispose of Corpse");
+	const std::string takeAll = uiShownf("%s (X)", { w.game.gmst("stakeall", "Take All") }), dispose = w.game.gmst("sdisposeofcorpse", "Dispose of Corpse");
 	std::vector<std::string> labels;
 	if (!putting)
 		labels.push_back(takeAll);

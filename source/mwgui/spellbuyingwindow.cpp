@@ -23,7 +23,7 @@ bool Session::buySpell(int merchant, const std::string& id)
 	w.refs[merchant].gold += price;          // (OpenMW: services pay into their gold)
 	w.stats.spells.push_back(id);
 	playSound(-1, "Item Gold Down");
-	notify("You learned " + sp.name + ".");
+	notify(uiShownf("You learned %s.", { sp.name }));
 	logf("spells: bought %s from %s for %d", id.c_str(), w.refs[merchant].id.c_str(), price);
 	return true;
 }

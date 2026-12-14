@@ -345,7 +345,7 @@ bool Session::spellmakeConfirm()
 	if (barterRef >= 0)
 		w.refs[barterRef].gold += price;
 	playSound(-1, "Item Gold Down");
-	notify("You made the spell " + sp.name + ".");
+	notify(uiShownf("You made the spell %s.", { sp.name }));
 	logf("spellmaking: %s (%s, %zu effects, cost %d, price %d)", sp.id.c_str(), sp.name.c_str(),
 		sp.effects.size(), sp.cost, price);
 	makeEffects.clear();

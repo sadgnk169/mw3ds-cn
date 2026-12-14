@@ -120,7 +120,7 @@ void Session::drawMagic()
 		if (active.find(e.source) == std::string::npos)
 			active += (active.empty() ? "" : ", ") + e.source;
 	if (!active.empty())
-		uiText(8, 160, 0.42f, col::textDim, "Active: " + active.substr(0, 60));
+		uiText(8, 160, 0.42f, col::textDim, uiShownf("Active: %s", { active.substr(0, 60) }));
 	int sel = list.selected < (int)ids.size() ? list.selected : -1;
 	if (deletingSpell)
 	{

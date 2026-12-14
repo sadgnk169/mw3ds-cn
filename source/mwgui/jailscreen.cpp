@@ -14,8 +14,9 @@ void Session::drawArrest()
 	uiTextBox(scroll, 10, 30, 300, 110, uiShownf("Stop right there, criminal scum! You violated the law. Pay the court a fine of %s gold or serve your sentence.",
 		{ std::to_string(w.bounty) }), 0.5f, false);
 	std::vector<std::string> labels;
-	if (gold >= w.bounty)
-		labels.push_back("Pay " + std::to_string(w.bounty) + "g");
+	const int payAt = gold >= w.bounty ? 0 : -1;
+	if (payAt >= 0)
+		labels.push_back(uiShownf("Pay %s g", { std::to_string(w.bounty) }));
 	labels.push_back("Go to jail");
 	labels.push_back("Resist");
 	int b = buttonRow(labels, focus, 170, 30);
@@ -32,7 +33,7 @@ void Session::drawArrest()
 			}
 		});
 	};
-	if (labels[b].rfind("Pay", 0) == 0)
+	if (b == payAt)
 	{
 		w.removeItem("gold_001", w.bounty);
 		w.bounty = 0;

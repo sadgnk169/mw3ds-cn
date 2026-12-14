@@ -347,7 +347,7 @@ bool Session::serviceRefused()
 void Session::drawPersuade()
 {
 	const Ref& npc = w.refs[dlg.ref];
-	header(w.game.gmst("spersuasion", "Persuasion"), "Disposition " + std::to_string(w.disposition(dlg.ref)));
+	header(w.game.gmst("spersuasion", "Persuasion"), uiShownf("Disposition %s", { std::to_string(w.disposition(dlg.ref)) }));
 	int gold = w.itemCount("gold_001");
 	static const char* gm[6] = { "sadmire", "sintimidate", "staunt", "sbribe 10 gold", "sbribe 100 gold", "sbribe 1000 gold" };
 	static const char* fallback[6] = { "Admire", "Intimidate", "Taunt", "Bribe 10 Gold", "Bribe 100 Gold", "Bribe 1000 Gold" };
