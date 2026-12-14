@@ -166,6 +166,10 @@ struct GameData
 	// left / right foot, 2 / 3 swim left / right, 4 moan, 5 roar, 6 scream, 7 land); ActorDef::soundGen picks the set
 	struct SoundGenSet { std::vector<std::string> kind[8]; };
 	std::vector<SoundGenSet> soundGens;
+	// Still activators whose Idle carries "Sound:" keys (tools/convert/actors.py idle_sounds: the silt striders' calls):
+	// OpenMW plays the object's Idle over and over, so each key sounds once a round of `cycle` seconds, `keys` seconds in
+	struct IdleSoundsDef { float cycle = 0.0f; std::vector<std::pair<float, std::string>> keys; };
+	std::unordered_map<std::string, IdleSoundsDef> idleSounds;   // lowercase object id
 	// Voice lines by their lowercase "vo\...mp3" path. Their files are named from it (voiceName: the converter's
 	// snd_name), so only the path is kept; the odd one whose file isn't is kept with its file
 	std::unordered_set<std::string> voices;
@@ -178,6 +182,11 @@ struct GameData
 	std::unordered_map<std::string, std::vector<float>> townSpawns;   // lowercase town -> feet x y z, yaw
 	std::string waterSound;                                // looping shore ambience (sound id)
 	float waterFps = 12.0f;                                // the water surface's frames a second (Morrowind.ini [Water] SurfaceFPS)
+	// The level in the water pictures the engine takes for a trough, and how far it spreads them from there
+	// (mwrender/water.cpp), channel by channel. The vanilla frames' own, for data converted before the converter
+	// did the spreading itself; data converted since arrives spread, with nothing left to do (black 0, gain 1)
+	float waterBlack[3] = { 0.237f, 0.276f, 0.267f };
+	float waterGain = 4.0f;
 	MapDef map;
 	UiThemeDef ui;
 	std::unordered_map<std::string, std::vector<int>> refCells;   // object id scripts name -> cells holding it
