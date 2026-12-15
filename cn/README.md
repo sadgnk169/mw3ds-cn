@@ -61,11 +61,11 @@ An unofficial Chinese-localization fork of mw3ds 0.3.1 (`fd000914`). Code patch 
    # 中文点阵字库：一个 TrueType/OpenType 字体文件
    MW3DS_CJK_FONT=C:\Windows\Fonts\simsun.ttc
    MW3DS_CJK_AA=1
-   # 字形超出字身的字体（例如 LXGW 文楷）把格子加宽到 17
-   # MW3DS_CJK_PITCH=17
    ```
 
    `MW3DS_CJK_AA=1` 保留抗锯齿的灰度，缺了它中文会变成硬边。
+
+   **不要设置 `MW3DS_CJK_PITCH`，使用默认的 16**：1024×1024 的字库页在格距 16 下有 4096 格，改成 17 只剩 3600 格，而全岛含血月要用 3898 个字形，会缺字。字体字形超出字身（如 LXGW 文楷）也用 16，本项目实际构建就是这么用的。
 4. `python tools/build/build_cia_mods.py --old3ds`（新 3DS 去掉 `--old3ds`）。第一次转换要一小时以上，之后改引擎可加 `--skip-convert` 复用已转换的数据。
 
 只编引擎、不打包：
