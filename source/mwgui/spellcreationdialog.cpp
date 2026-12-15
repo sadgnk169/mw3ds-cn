@@ -8,6 +8,7 @@
 #include "mwbase/session.hpp"
 
 static const char* kRangeNames[3] = { "Self", "Touch", "Target" };
+static const char* kRangeKeys[3] = { "srangeself", "srangetouch", "srangetarget" };
 
 // Magic effect flags (MGEF MEDT)
 enum { MEF_APPLIED_ONCE = 0x1000, MEF_NO_DURATION = 0x4, MEF_NO_MAGNITUDE = 0x8, MEF_SELF = 0x40, MEF_TOUCH = 0x80, MEF_TARGET = 0x100 };
@@ -99,7 +100,7 @@ bool Session::effectEditor(std::vector<SpellEffect>& fx, int& sel, int ranges, f
 			row += " " + std::to_string(e.min) + (e.max != e.min ? "-" + std::to_string(e.max) : "");
 		if (!(flags & MEF_NO_DURATION) && !constant)
 			row += " " + std::to_string(e.duration) + "s";
-		row += std::string(" ") + kRangeNames[e.range];
+		row += std::string(" ") + w.game.gmstLabel(kRangeKeys[e.range], kRangeNames[e.range]);
 		float ry = y0 + k * 13;
 		if ((int)k == sel)
 			uiRect(138, ry, 178, 13, col::select);
@@ -119,7 +120,6 @@ bool Session::effectEditor(std::vector<SpellEffect>& fx, int& sel, int ranges, f
 	SpellEffect& e = fx[sel];
 	int flags = effectFlags(e.effect);
 	int step = (uiIn().held & KEY_R) ? 10 : 1;
-	static const char* kRangeKeys[3] = { "srangeself", "srangetouch", "srangetarget" };
 	if (uiButton(138, cy, 90, 18, w.game.gmstLabel("srange", "Range") + ": " + w.game.gmstLabel(kRangeKeys[e.range], kRangeNames[e.range])))
 	{
 		// the next range this effect and this kind of item allow

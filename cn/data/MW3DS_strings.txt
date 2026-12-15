@@ -545,3 +545,4 @@ Next	下一页
 Abilities:	能力：
 Powers:	力量：
 Spells:	法术：
+Dur	持续
