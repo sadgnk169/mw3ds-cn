@@ -42,7 +42,7 @@ An unofficial Chinese-localization fork of mw3ds 0.3.1 (`fd000914`). Code patch 
 
 ## 界面词表
 
-[`cn/data/MW3DS_strings.txt`](data/MW3DS_strings.txt)，524 条，格式与注意事项见 [`cn/data/README.md`](data/README.md)。复制进 `Data Files/` 即可，转换时自动读取。
+[`cn/data/MW3DS_strings.txt`](data/MW3DS_strings.txt)，525 条，格式与注意事项见 [`cn/data/README.md`](data/README.md)。复制进 `Data Files/` 即可，转换时自动读取。
 
 ## 构建
 
