@@ -22,18 +22,15 @@ static UiPicture bookPicture(const std::string& key, void* ctx)
 	return p;
 }
 
-// One of the reading screen's buttons, Morrowind's own (tx_menubook_<name>_idle / _over / _pressed) at 3/4 of its
-// size, centred on cx, cy; lit: the one A presses. Data without them gets a plain button
+// One of the reading screen's buttons: a plain button with the localized label (the original menu pictures have the
+// English words Take / Close / Prev / Next baked into the texture, so they cannot be translated by the word table)
 static bool bookButton(const GameData& g, const char* name, const std::string& label, float cx, float cy, float w,
 	bool lit)
 {
-	const UiInput& in = uiIn();
+	(void)g;
+	(void)name;
 	float bw = w * 0.75f, bh = 24.0f, x = roundf(cx - bw / 2), y = roundf(cy - bh / 2);
-	bool held = in.touching && in.touchX >= x && in.touchX < x + bw && in.touchY >= y && in.touchY < y + bh;
-	auto it = g.art.book.find(std::string(name) + (held ? "_pressed" : lit ? "_over" : "_idle"));
-	if (it == g.art.book.end() || !uiArt(it->second.file, it->second.w, it->second.h, x, y, bw, bh))
-		return uiButton(x, y, bw, bh, label, lit);
-	return uiHit(x, y, bw, bh);
+	return uiButton(x, y, bw, bh, label, lit);
 }
 
 // Reading (OpenMW's BookWindow and ScrollWindow, their layouts scaled to the bottom screen's width): a book is the

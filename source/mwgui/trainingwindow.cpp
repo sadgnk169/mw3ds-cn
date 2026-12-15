@@ -71,7 +71,7 @@ void Session::drawTraining()
 	const ActorDef& def = w.game.actors[r.actor];
 	PlayerStats& s = w.stats;
 	int gold = w.itemCount("gold_001");
-	header(w.game.gmst("strain", "Training") + " - " + def.name, uiShownf("Gold: %s", { std::to_string(gold) }));
+	header(w.game.gmst("straining", "Training") + " - " + def.name, uiShownf("Gold: %s", { std::to_string(gold) }));
 	int best[3];
 	trainerSkills(best);
 	std::vector<std::string> rows;

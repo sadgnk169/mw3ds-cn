@@ -538,3 +538,10 @@ To add it: open the Rosalina menu	添加方法：打开 Rosalina 菜单
 Miscellaneous options, then	Miscellaneous options，然后
 Dump DSP firmware.	Dump DSP firmware。
 Then restart MW3DS.	然后重启 MW3DS。
+Take	拾取
+Close	关闭
+Prev	上一页
+Next	下一页
+Abilities:	能力：
+Powers:	力量：
+Spells:	法术：

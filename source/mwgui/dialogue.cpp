@@ -215,7 +215,7 @@ void Session::drawDialogue()
 		offer(travels, SV_TRAVEL, "stravel", "Travel");
 		offer(makesSpells, SV_SPELLMAKE, "sspellmakingmenutitle", "Spellmaking");
 		offer(enchants, SV_ENCHANT, "senchanting", "Enchanting");
-		offer(trains, SV_TRAIN, "strain", "Training");
+		offer(trains, SV_TRAIN, "straining", "Training");
 		offer(repairs, SV_REPAIR, "srepair", "Repair");
 		// Share: the companion's things and the player's, both ways, no barter (OpenMW: never refused)
 		offer(shares, SV_SHARE, "scompanionshare", "Share");
